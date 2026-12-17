@@ -4,7 +4,7 @@ A small app for tracking supermarket stock, built to learn how a web page, an AP
 
 _Last updated: 2026-12-17_
 
-**Jump to:** [The big picture](#the-big-picture) · [CRUD](#crud) · [Backend](#backend) · [Database](#database) · [Frontend](#frontend) · [Docker](#docker) · [Links and ports](#links-and-ports) · [Git, secrets and setup](#git-secrets-and-setup) · [Running it](#running-it) · [What is left](#what-is-left)
+**Jump to:** [The big picture](#the-big-picture) · [CRUD](#crud) · [Backend](#backend) · [Outside APIs](#outside-apis) · [Database](#database) · [Frontend](#frontend) · [Docker](#docker) · [Links and ports](#links-and-ports) · [Git, secrets and setup](#git-secrets-and-setup) · [Running it](#running-it) · [What is left](#what-is-left)
 
 ## The big picture
 
@@ -12,6 +12,8 @@ _Last updated: 2026-12-17_
 
 ```
 Browser (React page)  →  Uvicorn  →  FastAPI (main.py)  →  psycopg  →  PostgreSQL
+                                           ↓
+                                  outside.py  →  4 outside APIs
 ```
 
 The answer comes back the same way. Like a restaurant: the page is the customer, Uvicorn is the waiter, FastAPI is the kitchen and PostgreSQL is the pantry.
@@ -47,7 +49,11 @@ No. The page already has every item from the first Read, so it searches, filters
 
 `PUT` replaces the whole item. Reading the latest copy first means a change made in another tab is much less likely to be overwritten.
 
-### How can I try the APIs without the page?
+### Is that 5 different APIs?
+
+No, it is one API with 5 **endpoints**, meaning 5 things you can ask it to do. They all come from the same program, like 5 dishes from one kitchen. The different APIs are in [Outside APIs](#outside-apis).
+
+### How can I try the API without the page?
 
 Start the API and open http://127.0.0.1:8000/docs. FastAPI makes that page by itself.
 
@@ -68,6 +74,54 @@ Anyone can send requests straight to the API without using the form. The backend
 ### Why a `.venv` folder?
 
 It keeps this project's Python packages separate from every other project's. `requirements.txt` lists them with exact versions, so every computer gets the same ones.
+
+## Outside APIs
+
+### Which APIs does this app use?
+
+Five, counting its own. The other four belong to other people, are free, and need no account or key:
+
+| API | What it is used for | Our endpoint |
+|---|---|---|
+| **Our Inventory API** | Storing and changing the stock | `/items`, `/items/{id}` |
+| **Open Food Facts** | A barcode fills in the product's name and category | `GET /barcode/{code}` |
+| **Open-Meteo** | The weather for the next 3 days | `GET /weather` |
+| **Google's India holidays calendar** | The next 2 holidays | `GET /holidays` |
+| **goqr.me** | The QR code on a shelf label | `GET /items/{id}/label` |
+
+Strictly speaking, Google's is a public calendar file rather than an API that returns JSON. `outside.py` picks the dates and names out of it.
+
+### Why does a stock app need weather and holidays?
+
+They change what people buy. When a day reaches 34°, the page suggests checking Beverages. Heavy rain suggests Household, and some holidays within 14 days suggest a category too, such as Bakery for Christmas. Clicking a suggestion shows those products.
+
+### Why doesn't the page call the outside APIs itself?
+
+It asks our API, which asks them. That keeps all the outside calls in one file, `outside.py`, lets answers be saved and reused, and means the page only has to know one API.
+
+### What happens if an outside API is down?
+
+Only that extra is missing. The API answers **502** ("a server I depend on failed"), the page hides the weather or shows a short note, and stock keeps working.
+
+### Why are the answers saved for a while?
+
+The weather is kept for an hour and the holidays for a day, so the page loads faster and we don't keep asking free services for the same thing.
+
+### Why isn't my barcode found?
+
+Open Food Facts is filled in by volunteers, so many Indian products are missing. Type the details in by hand. The barcode itself isn't saved; it is only used for the look-up.
+
+### What do the outside APIs get to see?
+
+Only what they need: the barcode, the city's location, or the name and ID on a label. Your stock list is never sent.
+
+### How do I change the city?
+
+Change `CITY`, `LATITUDE` and `LONGITUDE` at the top of `outside.py`.
+
+### Why httpx?
+
+It is the Python library that sends requests to other websites. FastAPI answers requests, and httpx makes them.
 
 ## Database
 
@@ -95,12 +149,15 @@ Yes. With plain JavaScript, every change meant rebuilding the table by hand. Wit
 |---|---|
 | `App.jsx` | Holds the data, talks to the API and lays out the page |
 | `StockTiles.jsx` | The big counts at the top, which also filter the list |
+| `Upcoming.jsx` | The weather and holidays line, with its suggestions |
 | `Toolbar.jsx` | Search, category and sort |
 | `ItemTable.jsx` | The list of products |
 | `QuantityControl.jsx` | The − 12 + control in each row |
 | `StockBadge.jsx` | The stock label in each row |
 | `ItemForm.jsx` | The add and edit form |
-| `Modal.jsx` | The pop-up that holds the form and the delete question |
+| `BarcodeLookup.jsx` | The barcode box in the add form |
+| `ShelfLabel.jsx` | The printable label with a QR code |
+| `Modal.jsx` | The pop-up that holds the form, the label and the delete question |
 | `stock.js` | The rule for "out", "low" and "in stock" |
 | `index.css` | All styles, with every colour named at the top |
 
@@ -114,7 +171,7 @@ Browsers can't run React's JSX code directly, so it has to be converted first. *
 
 ### Why does `vite.config.js` have a proxy?
 
-While developing, the page is on port 5173 and the API is on port 8000. Browsers restrict requests between the two, so Vite passes anything starting with `/items` on to the API.
+While developing, the page is on port 5173 and the API is on port 8000. Browsers restrict requests between the two, so Vite passes `/items`, `/barcode`, `/weather` and `/holidays` on to the API.
 
 ### Why is the page designed this way?
 
@@ -162,7 +219,7 @@ Install Docker there, then run this as one line and open http://localhost:8000:
 docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data pbcyraacs/inventory-app
 ```
 
-It starts with the 100 sample products, not the items from this computer.
+It starts with the 100 sample products, not the items from this computer. The barcode, weather, holiday and label extras need internet; the stock list doesn't.
 
 | To | Run |
 |---|---|
@@ -183,7 +240,7 @@ The image is built for Intel and AMD chips. On an ARM computer, such as an M-ser
 | Link | What is running | What you see |
 |---|---|---|
 | http://localhost:5173 | Vite, while developing | The page |
-| http://localhost:8000/docs | Uvicorn, while developing | The APIs (`/` shows "Not Found") |
+| http://localhost:8000/docs | Uvicorn, while developing | The API's endpoints (`/` shows "Not Found") |
 | http://localhost:8080 | Docker trial run on this computer | The page |
 | http://localhost:8000 | Docker on another laptop | The page |
 
@@ -245,7 +302,8 @@ psql -h localhost -U inventory -d inventory -f seed.sql
 ### What is done?
 
 - [x] Database with 100 sample products
-- [x] The 5 APIs, with input checks
+- [x] Our API with its 5 stock endpoints and input checks
+- [x] 4 outside APIs: barcode look-up, weather, holidays and QR shelf labels
 - [x] React page: add, edit, delete, change stock, search, filter and sort
 - [x] Light, dark and phone layouts
 - [x] Install script
@@ -253,5 +311,5 @@ psql -h localhost -U inventory -d inventory -f seed.sql
 
 ### What is next?
 
-- [ ] Rebuild and upload the Docker image, so it includes the input checks
+- [ ] Rebuild and upload the Docker image, so it includes the input checks and the outside APIs
 - [ ] Run the Docker image on another computer

@@ -1,12 +1,15 @@
 import os
 from pathlib import Path
 
+import httpx
 import psycopg
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Path as UrlPath, Response
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field
+
+import outside
 
 # How to reach the database, including the password. It is kept in the .env file, not in the code.
 load_dotenv()
@@ -82,6 +85,42 @@ def delete_item(item_id: int):
     if row is None:
         raise HTTPException(status_code=404, detail="Item not found")
     return row
+
+
+# ---- Extras from outside APIs (see outside.py) ----
+
+# If an outside API is down or slow, answer 502: "the server I depend on failed". Stock is not affected.
+@app.exception_handler(httpx.HTTPError)
+def outside_api_failed(request, error):
+    return Response(status_code=502)
+
+
+# BARCODE: GET /barcode/8901058000290   (8 to 14 digits)
+@app.get("/barcode/{code}")
+def barcode(code: str = UrlPath(pattern=r"^\d{8,14}$")):
+    product = outside.find_barcode(code)
+    if product is None:
+        raise HTTPException(status_code=404, detail="Barcode not known")
+    return product
+
+
+# WEATHER: GET /weather
+@app.get("/weather")
+def weather():
+    return outside.get_weather()
+
+
+# NEXT HOLIDAYS: GET /holidays
+@app.get("/holidays")
+def holidays():
+    return outside.get_next_holidays()
+
+
+# SHELF LABEL: GET /items/5/label   (a QR code picture)
+@app.get("/items/{item_id}/label")
+def item_label(item_id: int):
+    item = get_item(item_id)
+    return Response(outside.make_qr(f"{item['name']} (ID {item['id']})"), media_type="image/png")
 
 
 # The web page, once it has been built (as it is in the Docker image). While developing, Vite

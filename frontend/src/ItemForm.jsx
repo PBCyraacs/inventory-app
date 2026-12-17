@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import BarcodeLookup from './BarcodeLookup.jsx'
 
 // One form for both Add and Edit. `item` is the item being edited, or null when adding.
 // onSaved and onCancel are functions from App, so the form can tell App what happened.
@@ -44,6 +45,11 @@ function ItemForm({ item, categories, onSaved, onCancel }) {
 
   return (
     <form onSubmit={handleSubmit}>
+      {!item && (
+        <BarcodeLookup onFound={(product) => setFields({
+          ...fields, name: product.name, category: product.category ?? fields.category,
+        })} />
+      )}
       <label>Product name
         <input name="name" value={fields.name} onChange={handleChange} required
           pattern=".*\S.*" title="Type a name, not just spaces" placeholder="Toned Milk 1L" />

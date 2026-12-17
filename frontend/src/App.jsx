@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import ItemForm from './ItemForm.jsx'
 import ItemTable from './ItemTable.jsx'
 import Modal from './Modal.jsx'
+import ShelfLabel from './ShelfLabel.jsx'
 import StockTiles from './StockTiles.jsx'
 import Toolbar from './Toolbar.jsx'
+import Upcoming from './Upcoming.jsx'
 import { stockLevel } from './stock.js'
 
 // Which items the list shows, and in what order.
@@ -22,7 +24,7 @@ function App() {
   const [error, setError] = useState(null)
   const [view, setView] = useState(START_VIEW)
   const [held, setHeld] = useState({})          // see changeQuantity
-  const [popup, setPopup] = useState(null)      // { kind: 'form' or 'delete', item }
+  const [popup, setPopup] = useState(null)      // { kind: 'form', 'label' or 'delete', item }
   const [message, setMessage] = useState(null)  // short note at the bottom, e.g. "Added Tea"
   const queue = useRef(Promise.resolve())       // quantity changes wait here for their turn
 
@@ -146,6 +148,7 @@ function App() {
       {items && (
         <main>
           <StockTiles items={items} selected={view.level} onSelect={(level) => changeView({ level })} />
+          <Upcoming categories={categories} onCategory={(category) => changeView({ ...START_VIEW, category })} />
           <section className="card">
             <Toolbar view={view} categories={categories} onChange={changeView} />
             {filtered && shown.length > 0 && (
@@ -156,6 +159,7 @@ function App() {
             )}
             {shown.length > 0 ? (
               <ItemTable items={shown} onQuantity={changeQuantity}
+                onLabel={(item) => setPopup({ kind: 'label', item })}
                 onEdit={(item) => setPopup({ kind: 'form', item })}
                 onDelete={(item) => setPopup({ kind: 'delete', item })} />
             ) : (
@@ -165,12 +169,21 @@ function App() {
               </div>
             )}
           </section>
+          <footer>
+            Weather from <a href="https://open-meteo.com">Open-Meteo</a>, barcodes
+            from <a href="https://openfoodfacts.org">Open Food Facts</a>
+          </footer>
         </main>
       )}
 
       {popup?.kind === 'form' && (
         <Modal title={popup.item ? 'Edit product' : 'Add product'} onClose={() => setPopup(null)}>
           <ItemForm item={popup.item} categories={categories} onSaved={handleSaved} onCancel={() => setPopup(null)} />
+        </Modal>
+      )}
+      {popup?.kind === 'label' && (
+        <Modal title="Shelf label" onClose={() => setPopup(null)}>
+          <ShelfLabel item={popup.item} onClose={() => setPopup(null)} />
         </Modal>
       )}
       {popup?.kind === 'delete' && (

@@ -17,7 +17,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY requirements.txt ./
 RUN python3 -m venv .venv && .venv/bin/pip install --no-cache-dir -r requirements.txt
-COPY main.py start.sh ./
+COPY main.py outside.py start.sh ./
 COPY --from=frontend /build/dist frontend/dist
 
 # The Postgres image runs these by itself, in order, but only when the database is brand new.
