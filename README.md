@@ -1,110 +1,223 @@
-# Supermarket Inventory
+# Supermarket Inventory: questions and answers
 
-A small app for tracking supermarket stock, built step by step to learn how a web page, an API and a database fit together. It is kept simple on purpose.
+A small app for tracking supermarket stock, built to learn how a web page, an API and a database fit together. This file explains **why each thing is used**, as answers to the questions that came up along the way.
 
 _Last updated: 2026-12-17_
 
-## Tech
+**Jump to:** [The big picture](#the-big-picture) · [CRUD](#crud) · [Backend](#backend) · [Database](#database) · [Frontend](#frontend) · [Docker](#docker) · [Links and ports](#links-and-ports) · [Git, secrets and setup](#git-secrets-and-setup) · [Running it](#running-it) · [What is left](#what-is-left)
 
-| Part | Choice |
-|---|---|
-| Backend | Python, FastAPI (run by uvicorn) |
-| Database | PostgreSQL, installed directly |
-| Running it elsewhere | One Docker image holding the page, the API and the database |
-| Python to database | psycopg 3, with plain SQL |
-| Frontend | React, built with Vite, in `frontend/` |
+## The big picture
 
-## Done
+### What are the parts, and how do they connect?
 
-- [x] **Step 1: setup.** Postgres database, `items` table, Python virtual environment
-- [x] **Step 2: first API.** `GET /items`
-- [x] **Step 3: the other 4 APIs.** Get one, create, update, delete
-- [x] **Sample data.** 100 products in 10 categories, priced in rupees
-- [x] **Step 4: web page.** Table of items, with a form to add and edit, and delete buttons
-- [x] **Low-stock warning.** Banner and badges for items with fewer than 10 in stock
-- [x] **Nicer styling.** Simple CSS, no framework
-- [x] **Code on GitHub**
-- [x] **React starter.** Vite app in `frontend/` (JavaScript)
-- [x] **Install script.** `install.sh` sets up everything on a new machine
-- [x] **React `ItemTable`.** Shows the real items from `GET /items`
-- [x] **React `StockBadge`.** In stock / Low stock / Out of stock label in each row
-- [x] **React `LowStockBanner`.** Since replaced by the stock counts at the top
-- [x] **React `ItemForm`.** Add and edit items with `POST` and `PUT`
-- [x] **React delete buttons.** Remove an item with `DELETE`, after asking
-- [x] **New design.** Stock counts that double as filters, lowest stock first, and light, dark and phone layouts
-- [x] **Change stock in the list.** − and + buttons, or type a number
-- [x] **Search, category filter and sorting**
-- [x] **Docker image.** Built, tested on this computer and uploaded to Docker Hub as `pbcyraacs/inventory-app`
-- [x] **Old page removed.** React does everything `index.html` did
-- [x] **Input checks in the backend.** The API refuses empty names and negative or huge numbers
-- [x] **Database password out of `main.py`.** It is read from `.env`, which is not uploaded
+```
+Browser (React page)  →  Uvicorn  →  FastAPI (main.py)  →  psycopg  →  PostgreSQL
+```
 
-## Next
+The answer comes back the same way. Like a restaurant: the page is the customer, Uvicorn is the waiter, FastAPI is the kitchen and PostgreSQL is the pantry.
 
-- [ ] Run the Docker image on another computer
+### Why not let the page talk to the database directly?
 
-## APIs
+Anyone can read and change what runs in their own browser, so the page would give away the database password. The API sits in between: it keeps the password and decides what is allowed.
 
-| Action | Request | CRUD |
-|---|---|---|
-| List all items | `GET /items` | Read |
-| Get one item | `GET /items/{id}` | Read |
-| Add an item | `POST /items` | Create |
-| Change an item | `PUT /items/{id}` | Update |
-| Remove an item | `DELETE /items/{id}` | Delete |
+## CRUD
 
-In the Docker image, `GET /` serves the web page. With the server running, you can try every API at http://127.0.0.1:8000/docs.
+### What is CRUD?
 
-## Files
+The four things almost every app does with data: **C**reate, **R**ead, **U**pdate and **D**elete.
 
-| File | What it is |
-|---|---|
-| `main.py` | Backend: the 5 APIs, and it serves the built page in the Docker image |
-| `.env.example` | Template for `.env`, which holds the database password on each computer |
-| `schema.sql` | Creates the `items` table |
-| `seed.sql` | Fills the table with the 100 sample products |
-| `install.sh` | Installs everything the app needs and sets up the database |
-| `Dockerfile` | Recipe for the Docker image |
-| `start.sh` | Starts the database and the API inside the Docker container |
-| `.dockerignore` | What to leave out of the Docker image |
-| `requirements.txt` | Python packages and their versions |
-| `frontend/` | The React frontend. `package.json` lists its packages; the components are in `src/`, listed below |
-| `CLAUDE.md` | Instructions for Claude Code, including keeping this README up to date |
+### Where does this app use it?
 
-In `frontend/src/`:
+Each operation passes through all three layers. Follow a row from left to right:
 
-| File | What it is |
+| | What you do on the page | Page code (`frontend/src/`) | Request | API code (`main.py`) | SQL |
+|---|---|---|---|---|---|
+| **Create** | Add product | `handleSubmit` in `ItemForm.jsx` | `POST /items` | `create_item` | `INSERT` |
+| **Read** (all) | Open the page | `loadItems` in `App.jsx` | `GET /items` | `list_items` | `SELECT` |
+| **Read** (one) | Happens just before a − / + change | `changeQuantity` in `App.jsx` | `GET /items/5` | `get_item` | `SELECT ... WHERE id` |
+| **Update** | Edit a product | `handleSubmit` in `ItemForm.jsx` | `PUT /items/5` | `update_item` | `UPDATE` |
+| **Update** | Press − / + or type a quantity | `changeQuantity` in `App.jsx` | `PUT /items/5` | `update_item` | `UPDATE` |
+| **Delete** | Delete, then confirm | `deleteItem` in `App.jsx` | `DELETE /items/5` | `delete_item` | `DELETE` |
+
+### Do search, filters and sorting use CRUD?
+
+No. The page already has every item from the first Read, so it searches, filters and sorts them in the browser without asking the API again.
+
+### Why does − / + read the item before updating it?
+
+`PUT` replaces the whole item. Reading the latest copy first means a change made in another tab is much less likely to be overwritten.
+
+### How can I try the APIs without the page?
+
+Start the API and open http://127.0.0.1:8000/docs. FastAPI makes that page by itself.
+
+## Backend
+
+### Why Python and FastAPI?
+
+FastAPI turns an ordinary Python function into an API with one line, such as `@app.get("/items")`. It also checks incoming data and creates the `/docs` page, so there is little code to write.
+
+### What is Uvicorn, and why is it needed?
+
+It is the web server that runs the backend. FastAPI says what to do with each request, but it can't listen on the network itself. Uvicorn listens and passes requests to it. In `uvicorn main:app`, `main` is the file `main.py` and `app` is the variable inside it.
+
+### Why does the API check the input when the form already does?
+
+Anyone can send requests straight to the API without using the form. The backend is the last guard before the database, so it refuses blank names, negative numbers and huge numbers with status **422**: "I understood you, but the values break the rules".
+
+### Why a `.venv` folder?
+
+It keeps this project's Python packages separate from every other project's. `requirements.txt` lists them with exact versions, so every computer gets the same ones.
+
+## Database
+
+### Why PostgreSQL?
+
+The items must survive a restart, and a database is built for that. PostgreSQL is free and widely used, and it enforces rules such as "every item needs a name". Prices use its `NUMERIC` type, which stores them exactly to the paisa.
+
+### Why psycopg and plain SQL?
+
+psycopg is what lets Python talk to PostgreSQL. Writing the SQL by hand shows exactly what each API does, which is the point of a learning project. The `%s` placeholders keep user input separate from the SQL, so typed text can't run as a command.
+
+### Why two SQL files?
+
+`schema.sql` creates the empty table. `seed.sql` fills it with 100 sample products. `seed.sql` **deletes every existing item first**, so run it only to reset the data.
+
+## Frontend
+
+### Are we using React? Why?
+
+Yes. With plain JavaScript, every change meant rebuilding the table by hand. With React, you change the data and it redraws what changed. The page is also split into small pieces called components, each with one job.
+
+### What does each component do?
+
+| File in `frontend/src/` | Its job |
 |---|---|
 | `App.jsx` | Holds the data, talks to the API and lays out the page |
 | `StockTiles.jsx` | The big counts at the top, which also filter the list |
 | `Toolbar.jsx` | Search, category and sort |
 | `ItemTable.jsx` | The list of products |
 | `QuantityControl.jsx` | The − 12 + control in each row |
-| `StockBadge.jsx` | The stock level label in each row |
+| `StockBadge.jsx` | The stock label in each row |
 | `ItemForm.jsx` | The add and edit form |
-| `Modal.jsx` | The pop-up window that holds the form and the delete question |
+| `Modal.jsx` | The pop-up that holds the form and the delete question |
 | `stock.js` | The rule for "out", "low" and "in stock" |
 | `index.css` | All styles, with every colour named at the top |
 
-## Run it
+### What is the stock badge?
 
-First time only (Ubuntu):
+The label showing whether a product needs restocking: **Out of stock** at 0, **Running low** from 1 to 9, and **In stock** from 10. It has an icon and words as well as a colour, so it still works for people who can't tell the colours apart.
+
+### Why Node.js and Vite?
+
+Browsers can't run React's JSX code directly, so it has to be converted first. **Vite** does that, and updates the page as you save. **Node.js** is what runs Vite. Both are only needed to develop and build the page, not to use it.
+
+### Why does `vite.config.js` have a proxy?
+
+While developing, the page is on port 5173 and the API is on port 8000. Browsers restrict requests between the two, so Vite passes anything starting with `/items` on to the API.
+
+### Why is the page designed this way?
+
+The main question is "what needs restocking?", so the counts come first and the lowest stock is at the top of the list. The most common job, changing a quantity, can be done in the list without opening a form.
+
+## Docker
+
+### Why Docker?
+
+Without it, another computer needs Python, Node.js, PostgreSQL and the setup steps. With it, that computer needs only Docker and one command. Day-to-day development here doesn't use it.
+
+### What are an image, a container and a volume?
+
+- **Image:** a packaged copy of the app.
+- **Container:** that image, running.
+- **Volume:** where the data is kept, so it survives when the container is replaced.
+
+### Why is everything in one image?
+
+To make it as easy as possible to run. Bigger projects usually put the database in its own container, so each part can be updated separately.
+
+### What do the Docker files do?
+
+`Dockerfile` is the recipe for the image. `start.sh` starts the database and then the API inside the container. `.dockerignore` lists what to leave out.
+
+### How do I build and upload the image?
+
+```bash
+docker build -t pbcyraacs/inventory-app .
+docker login -u pbcyraacs
+docker push pbcyraacs/inventory-app
+```
+
+To try it on this computer first, run this and open http://localhost:8080. Nothing you change there is kept.
+
+```bash
+docker run --rm -p 127.0.0.1:8080:8000 pbcyraacs/inventory-app
+```
+
+### How do I run it on another laptop?
+
+Install Docker there, then run this as one line and open http://localhost:8000:
+
+```bash
+docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data pbcyraacs/inventory-app
+```
+
+It starts with the 100 sample products, not the items from this computer.
+
+| To | Run |
+|---|---|
+| Stop / start it | `docker stop inventory` / `docker start inventory` |
+| See what went wrong | `docker logs inventory` |
+| Update it | `docker pull pbcyraacs/inventory-app`, then `docker rm -f inventory`, then the `docker run` command again |
+
+The image is built for Intel and AMD chips. On an ARM computer, such as an M-series Mac, try adding `--platform linux/amd64` right after `docker run`.
+
+## Links and ports
+
+### Why did the links stop working?
+
+`localhost` links exist only on your own computer, and only while the server behind them is running. Closing the terminal or pressing `Ctrl+C` stops it. The data is safe in the database either way.
+
+### Which link shows what?
+
+| Link | What is running | What you see |
+|---|---|---|
+| http://localhost:5173 | Vite, while developing | The page |
+| http://localhost:8000/docs | Uvicorn, while developing | The APIs (`/` shows "Not Found") |
+| http://localhost:8080 | Docker trial run on this computer | The page |
+| http://localhost:8000 | Docker on another laptop | The page |
+
+### Docker's log said port 8000, so why did only 8080 work?
+
+In `-p 127.0.0.1:8080:8000`, the first port (8080) is on your computer and the second (8000) is inside the container. The log is written inside the container, so it only knows about 8000. Open the first one.
+
+## Git, secrets and setup
+
+### What is the difference between GitHub and Docker Hub?
+
+**GitHub** stores the code, for changing the app. **Docker Hub** stores the finished image, for running it. Pushing to one doesn't update the other.
+
+### Why is the database password in `.env`?
+
+So it isn't written in `main.py`, and each computer can have its own. Git ignores `.env`, so it is never uploaded. `.env.example` is the template. The practice password, `inventory`, is still visible in the template and setup files, so use a real one before putting this online.
+
+### Why is there an `install.sh`?
+
+It does the whole setup in one go: system packages, Node.js, Python and frontend packages, `.env` and the database. It is safe to run again, because it skips what exists and adds the sample products only if the table is empty.
+
+### Why is there a `CLAUDE.md`?
+
+It tells Claude Code how to work on this project, including keeping this file up to date.
+
+## Running it
+
+### How do I set it up the first time? (Ubuntu)
 
 ```bash
 ./install.sh
 ```
 
-It asks for your Linux password, then installs PostgreSQL, Python's venv support, Node.js, and the Python and frontend packages. It also creates the database and adds the sample products if the table is empty. It is safe to run again.
-
-To reset the data to the samples (password: `inventory`):
-
-```bash
-psql -h localhost -U inventory -d inventory -f seed.sql
-```
-
-`seed.sql` deletes every existing item before adding the samples. Run it again only when you want to reset the data.
-
-Every time:
+### How do I start it every time?
 
 ```bash
 # Terminal 1: the API
@@ -119,26 +232,26 @@ npm run dev
 
 Then open http://localhost:5173.
 
-## Run it on another computer (Docker)
+### How do I reset the data to the samples?
 
-Build and upload, on this computer:
-
-```bash
-docker build -t pbcyraacs/inventory-app .
-docker login
-docker push pbcyraacs/inventory-app
-```
-
-Run it on the other computer, which only needs Docker:
+This deletes every item first. The password is `inventory`.
 
 ```bash
-docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data pbcyraacs/inventory-app
+psql -h localhost -U inventory -d inventory -f seed.sql
 ```
 
-Then open http://localhost:8000. It starts with the 100 sample products, not the items from this computer. Changes are kept in the `inventory-data` volume, even if the container is removed.
+## What is left
 
-| To | Run |
-|---|---|
-| Stop / start it | `docker stop inventory` / `docker start inventory` |
-| See what went wrong | `docker logs inventory` |
-| Update it | `docker pull pbcyraacs/inventory-app`, then `docker rm -f inventory`, then the `docker run` command again |
+### What is done?
+
+- [x] Database with 100 sample products
+- [x] The 5 APIs, with input checks
+- [x] React page: add, edit, delete, change stock, search, filter and sort
+- [x] Light, dark and phone layouts
+- [x] Install script
+- [x] Docker image built, tested on this computer and uploaded to Docker Hub
+
+### What is next?
+
+- [ ] Rebuild and upload the Docker image, so it includes the input checks
+- [ ] Run the Docker image on another computer
