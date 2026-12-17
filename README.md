@@ -35,12 +35,13 @@ _Last updated: 2026-12-17_
 - [x] **New design.** Stock counts that double as filters, lowest stock first, and light, dark and phone layouts
 - [x] **Change stock in the list.** − and + buttons, or type a number
 - [x] **Search, category filter and sorting**
+- [x] **Docker image.** Built, tested on this computer and uploaded to Docker Hub as `pbcyraacs/inventory-app`
 
 ## Next: React frontend
 
 The backend and its 5 APIs stay the same. `index.html` stays until the React version works.
 
-- [ ] Docker image: files are written, but it still has to be built, run and pushed to Docker Hub
+- [ ] Run the Docker image on another computer
 - [ ] Retire `index.html`: the backend already serves the React page when it has been built, so the old one can go
 
 ## Later: optional ideas
@@ -128,20 +129,18 @@ Then open http://localhost:5173.
 
 ## Run it on another computer (Docker)
 
-Replace `YOURNAME` with your Docker Hub username.
-
 Build and upload, on this computer:
 
 ```bash
-docker build -t YOURNAME/inventory-app .
+docker build -t pbcyraacs/inventory-app .
 docker login
-docker push YOURNAME/inventory-app
+docker push pbcyraacs/inventory-app
 ```
 
 Run it on the other computer, which only needs Docker:
 
 ```bash
-docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data YOURNAME/inventory-app
+docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data pbcyraacs/inventory-app
 ```
 
 Then open http://localhost:8000. It starts with the 100 sample products, not the items from this computer. Changes are kept in the `inventory-data` volume, even if the container is removed.
@@ -150,4 +149,4 @@ Then open http://localhost:8000. It starts with the 100 sample products, not the
 |---|---|
 | Stop / start it | `docker stop inventory` / `docker start inventory` |
 | See what went wrong | `docker logs inventory` |
-| Update it | `docker pull YOURNAME/inventory-app`, then `docker rm -f inventory`, then the `docker run` command again |
+| Update it | `docker pull pbcyraacs/inventory-app`, then `docker rm -f inventory`, then the `docker run` command again |

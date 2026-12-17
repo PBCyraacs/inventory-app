@@ -14,14 +14,14 @@ stop() {
 }
 trap stop TERM INT
 
-until pg_isready -q -h localhost; do
+until pg_isready -q -h localhost -U inventory -d inventory; do
   kill -0 "$db" 2>/dev/null || { echo "Postgres did not start"; exit 1; }
   sleep 0.5
 done
 
 .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 &
 api=$!
-echo "Ready: open http://localhost:8000"
+echo "Ready. Open http://localhost:PORT, where PORT is the first port number in your docker run -p option."
 
 wait -n                # if either one stops by itself, stop the other too
 stop 1
