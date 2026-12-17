@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import psycopg
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
@@ -21,12 +24,6 @@ class ItemIn(BaseModel):
     category: str | None = None
     quantity: int = 0
     price: float  # rupees
-
-
-# The web page: GET / sends index.html to the browser.
-@app.get("/", include_in_schema=False)
-def home():
-    return FileResponse("index.html")
 
 
 # READ (all items): GET /items
@@ -79,3 +76,13 @@ def delete_item(item_id: int):
     if row is None:
         raise HTTPException(status_code=404, detail="Item not found")
     return row
+
+
+# The web page. If the React page has been built (as it is in the Docker image), send that.
+# Otherwise GET / sends the old index.html. This comes last, so /items is matched first.
+if Path("frontend/dist").is_dir():
+    app.mount("/", StaticFiles(directory="frontend/dist", html=True))
+else:
+    @app.get("/", include_in_schema=False)
+    def home():
+        return FileResponse("index.html")

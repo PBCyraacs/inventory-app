@@ -1,10 +1,17 @@
-import { LOW_STOCK_LIMIT } from './stock.js'
+import { LEVEL_LABELS, stockLevel } from './stock.js'
 
-// A coloured label for one item's stock level: <StockBadge quantity={5} />
+const ICONS = { out: '✕', low: '!', ok: '✓' }
+
+// A label for one item's stock level: <StockBadge quantity={5} />
+// It has an icon and words as well as a colour, so it never depends on colour alone.
 function StockBadge({ quantity }) {
-  if (quantity === 0) return <span className="badge out">Out of stock</span>
-  if (quantity < LOW_STOCK_LIMIT) return <span className="badge low">Low stock</span>
-  return <span className="badge ok">In stock</span>
+  const level = stockLevel(quantity)
+  return (
+    <span className={'badge ' + level}>
+      <span className="badge-icon" aria-hidden="true">{ICONS[level]}</span>
+      {LEVEL_LABELS[level]}
+    </span>
+  )
 }
 
 export default StockBadge

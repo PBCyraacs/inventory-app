@@ -15,4 +15,5 @@ A learning project. See `README.md` for what is done, what is next, and how to r
 ## How the user wants to work
 
 - Go one step at a time. After each step, explain what was built and the concepts behind it, then stop so the user can try it.
-- Keep code short and simple, with plain SQL through psycopg. No Docker.
+- Keep code short and simple, with plain SQL through psycopg.
+- Docker is only for packaging the finished app to run on another computer. Day-to-day work does not use it.

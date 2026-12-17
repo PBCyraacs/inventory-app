@@ -9,7 +9,8 @@ _Last updated: 2026-12-17_
 | Part | Choice |
 |---|---|
 | Backend | Python, FastAPI (run by uvicorn) |
-| Database | PostgreSQL, installed directly (no Docker) |
+| Database | PostgreSQL, installed directly |
+| Running it elsewhere | One Docker image holding the page, the API and the database |
 | Python to database | psycopg 3, with plain SQL |
 | Frontend | One HTML file with plain JavaScript and CSS |
 | New frontend (in progress) | React, built with Vite, in `frontend/` |
@@ -28,19 +29,23 @@ _Last updated: 2026-12-17_
 - [x] **Install script.** `install.sh` sets up everything on a new machine
 - [x] **React `ItemTable`.** Shows the real items from `GET /items`
 - [x] **React `StockBadge`.** In stock / Low stock / Out of stock label in each row
-- [x] **React `LowStockBanner`.** Restocking warning above the table, emptiest items first
+- [x] **React `LowStockBanner`.** Since replaced by the stock counts at the top
+- [x] **React `ItemForm`.** Add and edit items with `POST` and `PUT`
+- [x] **React delete buttons.** Remove an item with `DELETE`, after asking
+- [x] **New design.** Stock counts that double as filters, lowest stock first, and light, dark and phone layouts
+- [x] **Change stock in the list.** − and + buttons, or type a number
+- [x] **Search, category filter and sorting**
 
 ## Next: React frontend
 
 The backend and its 5 APIs stay the same. `index.html` stays until the React version works.
 
-- [ ] `ItemForm`: add and edit items (`POST` and `PUT`)
-- [ ] Delete buttons (`DELETE`)
+- [ ] Docker image: files are written, but it still has to be built, run and pushed to Docker Hub
+- [ ] Retire `index.html`: the backend already serves the React page when it has been built, so the old one can go
 
 ## Later: optional ideas
 
 - [ ] Stricter input checks in the backend (only the page blocks negative quantities and prices today)
-- [ ] Search by name or category
 - [ ] Move the database password out of `main.py` into an environment variable
 
 ## APIs
@@ -53,7 +58,7 @@ The backend and its 5 APIs stay the same. `index.html` stays until the React ver
 | Change an item | `PUT /items/{id}` | Update |
 | Remove an item | `DELETE /items/{id}` | Delete |
 
-`GET /` serves the web page. With the server running, you can try every API at http://127.0.0.1:8000/docs.
+`GET /` serves the web page: the React one if `frontend/dist` exists, otherwise `index.html`. With the server running, you can try every API at http://127.0.0.1:8000/docs.
 
 ## Files
 
@@ -64,9 +69,27 @@ The backend and its 5 APIs stay the same. `index.html` stays until the React ver
 | `schema.sql` | Creates the `items` table |
 | `seed.sql` | Fills the table with the 100 sample products |
 | `install.sh` | Installs everything the app needs and sets up the database |
+| `Dockerfile` | Recipe for the Docker image |
+| `start.sh` | Starts the database and the API inside the Docker container |
+| `.dockerignore` | What to leave out of the Docker image |
 | `requirements.txt` | Python packages and their versions |
-| `frontend/` | The new React frontend. `src/App.jsx` is the page, `src/ItemTable.jsx` is the table, `src/StockBadge.jsx` is the stock label, `src/LowStockBanner.jsx` is the restocking warning, `package.json` lists its packages |
+| `frontend/` | The React frontend. `package.json` lists its packages; the components are in `src/`, listed below |
 | `CLAUDE.md` | Instructions for Claude Code, including keeping this README up to date |
+
+In `frontend/src/`:
+
+| File | What it is |
+|---|---|
+| `App.jsx` | Holds the data, talks to the API and lays out the page |
+| `StockTiles.jsx` | The big counts at the top, which also filter the list |
+| `Toolbar.jsx` | Search, category and sort |
+| `ItemTable.jsx` | The list of products |
+| `QuantityControl.jsx` | The − 12 + control in each row |
+| `StockBadge.jsx` | The stock level label in each row |
+| `ItemForm.jsx` | The add and edit form |
+| `Modal.jsx` | The pop-up window that holds the form and the delete question |
+| `stock.js` | The rule for "out", "low" and "in stock" |
+| `index.css` | All styles, with every colour named at the top |
 
 ## Run it
 
@@ -102,3 +125,29 @@ npm run dev
 ```
 
 Then open http://localhost:5173.
+
+## Run it on another computer (Docker)
+
+Replace `YOURNAME` with your Docker Hub username.
+
+Build and upload, on this computer:
+
+```bash
+docker build -t YOURNAME/inventory-app .
+docker login
+docker push YOURNAME/inventory-app
+```
+
+Run it on the other computer, which only needs Docker:
+
+```bash
+docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data YOURNAME/inventory-app
+```
+
+Then open http://localhost:8000. It starts with the 100 sample products, not the items from this computer. Changes are kept in the `inventory-data` volume, even if the container is removed.
+
+| To | Run |
+|---|---|
+| Stop / start it | `docker stop inventory` / `docker start inventory` |
+| See what went wrong | `docker logs inventory` |
+| Update it | `docker pull YOURNAME/inventory-app`, then `docker rm -f inventory`, then the `docker run` command again |

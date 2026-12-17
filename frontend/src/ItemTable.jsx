@@ -1,36 +1,40 @@
+import QuantityControl from './QuantityControl.jsx'
 import StockBadge from './StockBadge.jsx'
 
-// Shows the items it is given as a table. It does not fetch anything itself:
-// App passes the list in, like this: <ItemTable items={items} />
-function ItemTable({ items }) {
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })   // ₹1,250.00
+
+// Shows the items it is given as a table. The on... props are functions from App,
+// called with the item whose control was used.
+function ItemTable({ items, onQuantity, onEdit, onDelete }) {
   return (
-    <div className="card">
-      <h2>Items</h2>
-      <table>
-        <thead>
-          <tr>
-            <th className="num">ID</th>
-            <th>Name</th>
-            <th>Category</th>
-            <th className="num">Quantity</th>
-            <th className="num">Price</th>
-            <th>Stock</th>
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Status</th>
+          <th className="center">Quantity</th>
+          <th className="num">Price</th>
+          <th><span className="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((item) => (
+          <tr key={item.id}>
+            <td className="product">
+              <span className="name">{item.name}</span>
+              <span className="category">{item.category}</span>
+            </td>
+            <td className="status"><StockBadge quantity={item.quantity} /></td>
+            <td className="stock"><QuantityControl item={item} onChange={(change) => onQuantity(item, change)} /></td>
+            <td className="num price">{rupees.format(item.price)}</td>
+            <td className="actions">
+              <button className="quiet" aria-label={'Edit ' + item.name} onClick={() => onEdit(item)}>Edit</button>
+              <button className="quiet danger" aria-label={'Delete ' + item.name} onClick={() => onDelete(item)}>Delete</button>
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.id}>
-              <td className="num">{item.id}</td>
-              <td>{item.name}</td>
-              <td>{item.category}</td>
-              <td className="num">{item.quantity}</td>
-              <td className="num">₹{Number(item.price).toFixed(2)}</td>
-              <td><StockBadge quantity={item.quantity} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
