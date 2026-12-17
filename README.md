@@ -11,7 +11,8 @@ _Last updated: 2026-12-17_
 | Backend | Python, FastAPI (run by uvicorn) |
 | Database | PostgreSQL, installed directly (no Docker) |
 | Python to database | psycopg 3, with plain SQL |
-| Frontend | One HTML file with plain JavaScript and CSS (React is next) |
+| Frontend | One HTML file with plain JavaScript and CSS |
+| New frontend (in progress) | React, built with Vite, in `frontend/` |
 
 ## Done
 
@@ -23,15 +24,18 @@ _Last updated: 2026-12-17_
 - [x] **Low-stock warning.** Banner and badges for items with fewer than 10 in stock
 - [x] **Nicer styling.** Simple CSS, no framework
 - [x] **Code on GitHub**
+- [x] **React starter.** Vite app in `frontend/` (JavaScript)
+- [x] **Install script.** `install.sh` sets up everything on a new machine
+- [x] **React `ItemTable`.** Shows the real items from `GET /items`
+- [x] **React `StockBadge`.** In stock / Low stock / Out of stock label in each row
+- [x] **React `LowStockBanner`.** Restocking warning above the table, emptiest items first
 
 ## Next: React frontend
 
 The backend and its 5 APIs stay the same. `index.html` stays until the React version works.
 
-- [ ] Install Node.js
-- [ ] Create a React app with Vite in `frontend/` (JavaScript, not TypeScript)
-- [ ] Rebuild the page as components: `App`, `ItemForm`, `ItemTable`, `StockBadge`, `LowStockBanner`
-- [ ] Connect it to the `/items` APIs
+- [ ] `ItemForm`: add and edit items (`POST` and `PUT`)
+- [ ] Delete buttons (`DELETE`)
 
 ## Later: optional ideas
 
@@ -59,7 +63,9 @@ The backend and its 5 APIs stay the same. `index.html` stays until the React ver
 | `index.html` | Frontend |
 | `schema.sql` | Creates the `items` table |
 | `seed.sql` | Fills the table with the 100 sample products |
+| `install.sh` | Installs everything the app needs and sets up the database |
 | `requirements.txt` | Python packages and their versions |
+| `frontend/` | The new React frontend. `src/App.jsx` is the page, `src/ItemTable.jsx` is the table, `src/StockBadge.jsx` is the stock label, `src/LowStockBanner.jsx` is the restocking warning, `package.json` lists its packages |
 | `CLAUDE.md` | Instructions for Claude Code, including keeping this README up to date |
 
 ## Run it
@@ -67,15 +73,14 @@ The backend and its 5 APIs stay the same. `index.html` stays until the React ver
 First time only (Ubuntu):
 
 ```bash
-sudo apt install -y postgresql python3-venv
-sudo -u postgres psql -c "CREATE USER inventory WITH PASSWORD 'inventory';"
-sudo -u postgres psql -c "CREATE DATABASE inventory OWNER inventory;"
+./install.sh
+```
 
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+It asks for your Linux password, then installs PostgreSQL, Python's venv support, Node.js, and the Python and frontend packages. It also creates the database and adds the sample products if the table is empty. It is safe to run again.
 
-# Both ask for the password: inventory
-psql -h localhost -U inventory -d inventory -f schema.sql
+To reset the data to the samples (password: `inventory`):
+
+```bash
 psql -h localhost -U inventory -d inventory -f seed.sql
 ```
 
@@ -88,3 +93,12 @@ Every time:
 ```
 
 Then open http://127.0.0.1:8000.
+
+For the React version, keep that running (it supplies the items) and in a second terminal:
+
+```bash
+cd frontend
+npm run dev
+```
+
+Then open http://localhost:5173.
