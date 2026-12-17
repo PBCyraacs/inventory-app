@@ -24,8 +24,9 @@ COPY --from=frontend /build/dist frontend/dist
 COPY schema.sql /docker-entrypoint-initdb.d/1-schema.sql
 COPY seed.sql /docker-entrypoint-initdb.d/2-seed.sql
 
-# Same login as in main.py. The database can only be reached from inside the container.
+# The database login, and how main.py finds it. The database can only be reached from inside the container.
 ENV POSTGRES_USER=inventory POSTGRES_PASSWORD=inventory POSTGRES_DB=inventory
+ENV DATABASE_URL="host=localhost dbname=inventory user=inventory password=inventory"
 
 EXPOSE 8000
 ENTRYPOINT []

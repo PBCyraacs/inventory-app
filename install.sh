@@ -51,6 +51,7 @@ echo "==> 4/5 Frontend packages"
 (cd frontend && npm ci)
 
 echo "==> 5/5 Database"
+[ -f .env ] || cp .env.example .env      # where main.py finds the database password
 sudo service postgresql start
 as_postgres() { (cd / && sudo -u postgres psql -tAc "$1"); }
 if [ -z "$(as_postgres "SELECT 1 FROM pg_roles WHERE rolname = 'inventory'")" ]; then

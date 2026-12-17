@@ -45,7 +45,8 @@ function ItemForm({ item, categories, onSaved, onCancel }) {
   return (
     <form onSubmit={handleSubmit}>
       <label>Product name
-        <input name="name" value={fields.name} onChange={handleChange} required placeholder="Toned Milk 1L" />
+        <input name="name" value={fields.name} onChange={handleChange} required
+          pattern=".*\S.*" title="Type a name, not just spaces" placeholder="Toned Milk 1L" />
       </label>
       <label>Category
         <input name="category" value={fields.category} onChange={handleChange} list="categories"

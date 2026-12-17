@@ -12,8 +12,7 @@ _Last updated: 2026-12-17_
 | Database | PostgreSQL, installed directly |
 | Running it elsewhere | One Docker image holding the page, the API and the database |
 | Python to database | psycopg 3, with plain SQL |
-| Frontend | One HTML file with plain JavaScript and CSS |
-| New frontend (in progress) | React, built with Vite, in `frontend/` |
+| Frontend | React, built with Vite, in `frontend/` |
 
 ## Done
 
@@ -36,18 +35,13 @@ _Last updated: 2026-12-17_
 - [x] **Change stock in the list.** − and + buttons, or type a number
 - [x] **Search, category filter and sorting**
 - [x] **Docker image.** Built, tested on this computer and uploaded to Docker Hub as `pbcyraacs/inventory-app`
+- [x] **Old page removed.** React does everything `index.html` did
+- [x] **Input checks in the backend.** The API refuses empty names and negative or huge numbers
+- [x] **Database password out of `main.py`.** It is read from `.env`, which is not uploaded
 
-## Next: React frontend
-
-The backend and its 5 APIs stay the same. `index.html` stays until the React version works.
+## Next
 
 - [ ] Run the Docker image on another computer
-- [ ] Retire `index.html`: the backend already serves the React page when it has been built, so the old one can go
-
-## Later: optional ideas
-
-- [ ] Stricter input checks in the backend (only the page blocks negative quantities and prices today)
-- [ ] Move the database password out of `main.py` into an environment variable
 
 ## APIs
 
@@ -59,14 +53,14 @@ The backend and its 5 APIs stay the same. `index.html` stays until the React ver
 | Change an item | `PUT /items/{id}` | Update |
 | Remove an item | `DELETE /items/{id}` | Delete |
 
-`GET /` serves the web page: the React one if `frontend/dist` exists, otherwise `index.html`. With the server running, you can try every API at http://127.0.0.1:8000/docs.
+In the Docker image, `GET /` serves the web page. With the server running, you can try every API at http://127.0.0.1:8000/docs.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `main.py` | Backend: the 5 APIs, plus the route that serves the page |
-| `index.html` | Frontend |
+| `main.py` | Backend: the 5 APIs, and it serves the built page in the Docker image |
+| `.env.example` | Template for `.env`, which holds the database password on each computer |
 | `schema.sql` | Creates the `items` table |
 | `seed.sql` | Fills the table with the 100 sample products |
 | `install.sh` | Installs everything the app needs and sets up the database |
@@ -113,14 +107,12 @@ psql -h localhost -U inventory -d inventory -f seed.sql
 Every time:
 
 ```bash
+# Terminal 1: the API
 .venv/bin/uvicorn main:app --reload
 ```
 
-Then open http://127.0.0.1:8000.
-
-For the React version, keep that running (it supplies the items) and in a second terminal:
-
 ```bash
+# Terminal 2: the page
 cd frontend
 npm run dev
 ```

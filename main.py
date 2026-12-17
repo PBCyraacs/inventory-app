@@ -1,14 +1,16 @@
+import os
 from pathlib import Path
 
 import psycopg
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
-# How to reach the database (moved out of the code in a later step).
-DATABASE_URL = "host=localhost dbname=inventory user=inventory password=inventory"
+# How to reach the database, including the password. It is kept in the .env file, not in the code.
+load_dotenv()
+DATABASE_URL = os.environ["DATABASE_URL"]  # KeyError here? Copy .env.example to .env
 
 app = FastAPI(title="Supermarket Inventory")
 
@@ -19,11 +21,15 @@ def get_db():
 
 
 class ItemIn(BaseModel):
-    """What the client must send to create or update an item (the id is never sent; Postgres picks it)."""
-    name: str
+    """What the client must send to create or update an item (the id is never sent; Postgres picks it).
+
+    FastAPI checks these rules before our code runs, and answers 422 if one is broken."""
+    model_config = ConfigDict(str_strip_whitespace=True)  # "  Milk " is saved as "Milk"
+
+    name: str = Field(min_length=1)
     category: str | None = None
-    quantity: int = 0
-    price: float  # rupees
+    quantity: int = Field(default=0, ge=0, le=999_999)    # ge: at least, le: at most
+    price: float = Field(ge=0, le=9_999_999)              # rupees
 
 
 # READ (all items): GET /items
@@ -78,11 +84,7 @@ def delete_item(item_id: int):
     return row
 
 
-# The web page. If the React page has been built (as it is in the Docker image), send that.
-# Otherwise GET / sends the old index.html. This comes last, so /items is matched first.
+# The web page, once it has been built (as it is in the Docker image). While developing, Vite
+# serves the page instead. This comes last, so /items is matched first.
 if Path("frontend/dist").is_dir():
     app.mount("/", StaticFiles(directory="frontend/dist", html=True))
-else:
-    @app.get("/", include_in_schema=False)
-    def home():
-        return FileResponse("index.html")
