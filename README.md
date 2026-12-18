@@ -55,8 +55,6 @@ _Last updated: 2026-12-18_
 - **Docker**: packages the app and database into one image (`Dockerfile`, `start.sh`, `.dockerignore`)
 - **Docker Hub**: hosts the image, `pbcyraacs/inventory-app`
 - **install.sh**: one-step setup on Ubuntu
-- **autostart.sh**: starts the Docker container if it is not running, logs to `~/.inventory-autostart.log`
-- **/etc/profile.d**: runs `autostart.sh` each time an Ubuntu shell opens
 - **.env** / **.env.example**: database login, kept out of Git
 
 ### Tools
@@ -81,13 +79,6 @@ Docker:
 ```bash
 docker build -t pbcyraacs/inventory-app . && docker push pbcyraacs/inventory-app
 docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data pbcyraacs/inventory-app
-```
-
-Start the container each time an Ubuntu shell opens:
-
-```bash
-./autostart.sh                            # run it by hand
-echo "$PWD/autostart.sh" | sudo tee /etc/profile.d/inventory-autostart.sh   # run it on every new shell
 ```
 
 Update Docker on another computer:
