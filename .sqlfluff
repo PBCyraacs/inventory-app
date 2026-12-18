@@ -1,0 +1,7 @@
+# Settings for SQLFluff, the SQL linter. Run it with:  .venv/bin/sqlfluff lint
+[sqlfluff]
+dialect = postgres
+max_line_length = 120
+# LT01 and LT02: the extra spaces that line up the columns are on purpose.
+# RF04: the items table has a column called "name", which is also a SQL keyword.
+exclude_rules = LT01, LT02, RF04

@@ -22,6 +22,7 @@ _Last updated: 2026-12-18_
 - **PostgreSQL**: stores the items
 - **schema.sql**: creates the `items` table; safe to run again to add new columns to an existing database
 - **seed.sql**: fills it with 100 real products and their barcodes (deletes existing items first)
+- **SQLFluff** (`.sqlfluff`): checks the SQL files
 
 ### API endpoints
 | Endpoint | Does |
@@ -76,6 +77,7 @@ cd frontend && npm run dev                # terminal 2: page on http://localhost
 .venv/bin/ruff check .                   # check the Python code
 cd frontend && npm run lint              # check the JavaScript code
 .venv/bin/shellcheck *.sh                # check the shell scripts
+.venv/bin/sqlfluff lint                  # check the SQL files
 
 psql -h localhost -U inventory -d inventory -f schema.sql # add new columns, keeping the data
 psql -h localhost -U inventory -d inventory -f seed.sql   # reset to sample data (password: inventory)
