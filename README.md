@@ -87,7 +87,7 @@ psql -h localhost -U inventory -d inventory -f seed.sql   # reset to sample data
 Start automatically when an Ubuntu terminal opens (this laptop only):
 
 ```bash
-mkdir -p ~/.config/systemd/user cp systemd/*.service ~/.config/systemd/user/              # first time, or after changing themcp systemd/*.service ~/.config/systemd/user/              # first time, or after changing them cp systemd/*.service ~/.config/systemd/user/  # first time, or after changing them
+mkdir -p ~/.config/systemd/user && cp systemd/*.service ~/.config/systemd/user/  # first time, or after changing them
 systemctl --user daemon-reload                            # make systemd read the files again
 systemctl --user enable --now inventory-api inventory-web # start now and on every login
 
