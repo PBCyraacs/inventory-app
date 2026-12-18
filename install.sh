@@ -10,7 +10,7 @@ NODE_VERSION="v26.15.0"        # Vite needs 20.19+ or 22.12+; Ubuntu's own packa
 
 echo "==> 1/5 System packages (asks for your Linux password)"
 sudo apt-get update
-sudo apt-get install -y postgresql python3-venv curl xz-utils
+sudo apt-get install -y postgresql python3-venv curl xz-utils libatomic1   # Node.js needs libatomic1
 
 echo "==> 2/5 Node.js"
 node_is_new_enough() {
