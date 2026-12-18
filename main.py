@@ -5,6 +5,7 @@ import httpx
 import psycopg
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Path as UrlPath, Response
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field
@@ -33,14 +34,23 @@ class ItemIn(BaseModel):
     category: str | None = None
     quantity: int = Field(default=0, ge=0, le=999_999)    # ge: at least, le: at most
     price: float = Field(ge=0, le=9_999_999)              # rupees
+    barcode: str | None = Field(default=None, pattern=r"^\d{8,14}$")  # 8 to 14 digits, or none
+
+
+# A second item with the same barcode breaks the UNIQUE rule in schema.sql. Answer 409 ("conflict").
+@app.exception_handler(psycopg.errors.UniqueViolation)
+def barcode_taken(request, error):
+    return JSONResponse(status_code=409, content={"detail": "Another product already has this barcode"})
 
 
 # READ (all items): GET /items
+# READ (by barcode): GET /items?barcode=8901262260091   gives [] or a list with that one item
 @app.get("/items")
-def list_items():
+def list_items(barcode: str | None = None):
     with get_db() as conn:
-        rows = conn.execute("SELECT * FROM items ORDER BY id").fetchall()
-    return rows
+        if barcode:
+            return conn.execute("SELECT * FROM items WHERE barcode = %s", (barcode,)).fetchall()
+        return conn.execute("SELECT * FROM items ORDER BY id").fetchall()
 
 
 # READ (one item): GET /items/5
@@ -58,8 +68,8 @@ def get_item(item_id: int):
 def create_item(item: ItemIn):
     with get_db() as conn:
         row = conn.execute(
-            "INSERT INTO items (name, category, quantity, price) VALUES (%s, %s, %s, %s) RETURNING *",
-            (item.name, item.category, item.quantity, item.price),
+            "INSERT INTO items (name, category, quantity, price, barcode) VALUES (%s, %s, %s, %s, %s) RETURNING *",
+            (item.name, item.category, item.quantity, item.price, item.barcode),
         ).fetchone()
     return row
 
@@ -69,8 +79,8 @@ def create_item(item: ItemIn):
 def update_item(item_id: int, item: ItemIn):
     with get_db() as conn:
         row = conn.execute(
-            "UPDATE items SET name = %s, category = %s, quantity = %s, price = %s WHERE id = %s RETURNING *",
-            (item.name, item.category, item.quantity, item.price, item_id),
+            "UPDATE items SET name = %s, category = %s, quantity = %s, price = %s, barcode = %s WHERE id = %s RETURNING *",
+            (item.name, item.category, item.quantity, item.price, item.barcode, item_id),
         ).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Item not found")

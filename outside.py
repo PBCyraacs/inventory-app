@@ -12,9 +12,13 @@ INDIA_TIME = timezone(timedelta(hours=5, minutes=30))
 
 # Open Food Facts category -> our category. The first match wins.
 CATEGORIES = [
-    ("en:noodles", "Snacks"), ("en:snacks", "Snacks"), ("en:breakfast-cereals", "Snacks"),
-    ("en:breads", "Bakery"), ("en:cakes", "Bakery"), ("en:dairies", "Dairy"),
-    ("en:spices", "Spices & Oils"), ("en:vegetable-oils", "Spices & Oils"),
+    ("en:noodles", "Snacks"), ("en:breakfast-cereals", "Breakfast"), ("en:breads", "Bakery"), ("en:rusks", "Bakery"),
+    ("en:chocolates", "Chocolates"), ("en:biscuits", "Biscuits"), ("en:teas", "Tea"),
+    ("en:instant-beverages", "Breakfast"),                            # Horlicks, Bournvita
+    ("en:butters", "Dairy"), ("en:ghee", "Dairy"), ("en:dairies", "Dairy"),
+    ("en:spices", "Spices & Oils"), ("en:salts", "Spices & Oils"), ("en:vegetable-oils", "Spices & Oils"),
+    ("en:sauces", "Sauces & Spreads"), ("en:spreads", "Sauces & Spreads"),
+    ("en:snacks", "Snacks"), ("en:fried-foods", "Snacks"), ("en:nuts", "Snacks"),  # before legumes: moong dal, peanuts
     ("en:rices", "Grains & Pulses"), ("en:flours", "Grains & Pulses"), ("en:legumes", "Grains & Pulses"),
     ("en:beverages", "Beverages"),
 ]

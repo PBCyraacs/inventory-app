@@ -93,6 +93,13 @@ function App() {
     loadItems()
   }
 
+  // A scanned item we already stock: add to its quantity instead of making a second copy.
+  function addStock(item, amount) {
+    setPopup(null)
+    setMessage('Added ' + amount + ' to ' + item.name)
+    changeQuantity(item, (quantity) => quantity + amount)
+  }
+
   function handleSaved(saved) {
     setMessage((popup.item ? 'Saved ' : 'Added ') + saved.name)
     setPopup(null)
@@ -178,7 +185,8 @@ function App() {
 
       {popup?.kind === 'form' && (
         <Modal title={popup.item ? 'Edit product' : 'Add product'} onClose={() => setPopup(null)}>
-          <ItemForm item={popup.item} categories={categories} onSaved={handleSaved} onCancel={() => setPopup(null)} />
+          <ItemForm item={popup.item} categories={categories} onSaved={handleSaved} onAddStock={addStock}
+            onCancel={() => setPopup(null)} />
         </Modal>
       )}
       {popup?.kind === 'label' && (

@@ -1,16 +1,20 @@
 import { useState } from 'react'
+import AlreadyStocked from './AlreadyStocked.jsx'
 import BarcodeLookup from './BarcodeLookup.jsx'
 
 // One form for both Add and Edit. `item` is the item being edited, or null when adding.
-// onSaved and onCancel are functions from App, so the form can tell App what happened.
-function ItemForm({ item, categories, onSaved, onCancel }) {
+// onSaved, onAddStock and onCancel are functions from App, so the form can tell App what happened.
+function ItemForm({ item, categories, onSaved, onAddStock, onCancel }) {
   // What is typed in the boxes right now. Starts with the item's values when editing.
-  const [fields, setFields] = useState({
+  const empty = {
     name: item?.name ?? '',
     category: item?.category ?? '',
     quantity: item?.quantity ?? '',
     price: item?.price ?? '',
-  })
+    barcode: item?.barcode ?? '',
+  }
+  const [fields, setFields] = useState(empty)
+  const [existing, setExisting] = useState(null)  // an item we already stock, found by its barcode
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
 
@@ -33,8 +37,10 @@ function ItemForm({ item, categories, onSaved, onCancel }) {
           category: fields.category || null,
           quantity: Number(fields.quantity),    // inputs give text, the API wants numbers
           price: Number(fields.price),
+          barcode: fields.barcode.trim() || null,
         }),
       })
+      if (response.status === 409) throw new Error('another product already has this barcode')
       if (!response.ok) throw new Error('the API answered with status ' + response.status)
       onSaved(await response.json())
     } catch (err) {
@@ -43,12 +49,24 @@ function ItemForm({ item, categories, onSaved, onCancel }) {
     }
   }
 
+  if (existing) {
+    return <AlreadyStocked item={existing} onAdd={onAddStock}
+      onBack={() => { setExisting(null); setFields(empty) }} />
+  }
+
   return (
     <form onSubmit={handleSubmit}>
-      {!item && (
-        <BarcodeLookup onFound={(product) => setFields({
-          ...fields, name: product.name, category: product.category ?? fields.category,
-        })} />
+      {item ? (
+        <label>Barcode
+          <input name="barcode" value={fields.barcode} onChange={handleChange} inputMode="numeric"
+            pattern="\d{8,14}" title="8 to 14 digits" placeholder="Optional" />
+        </label>
+      ) : (
+        <BarcodeLookup value={fields.barcode} onChange={(barcode) => setFields({ ...fields, barcode })}
+          onExisting={setExisting}
+          onFound={(product) => setFields({
+            ...fields, name: product.name, category: product.category ?? fields.category,
+          })} />
       )}
       <label>Product name
         <input name="name" value={fields.name} onChange={handleChange} required

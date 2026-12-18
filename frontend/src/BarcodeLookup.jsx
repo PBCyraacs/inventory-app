@@ -1,18 +1,30 @@
 import { useState } from 'react'
 
-// Type or scan a barcode to fill in the form. onFound is called with { name, category }.
-function BarcodeLookup({ onFound }) {
-  const [code, setCode] = useState('')
+// Type or scan a barcode. The form keeps the barcode (value/onChange), so it is saved with the item.
+// If we already stock it, onExisting is called with that item. If not, Open Food Facts is asked,
+// and onFound is called with { name, category }.
+function BarcodeLookup({ value, onChange, onFound, onExisting }) {
   const [note, setNote] = useState('')
 
   async function lookUp() {
-    if (!/^\d{8,14}$/.test(code.trim())) {
+    const code = value.trim()
+    if (!/^\d{8,14}$/.test(code)) {
       setNote('A barcode has 8 to 14 digits.')
       return
     }
     setNote('Looking…')
     try {
-      const response = await fetch('/barcode/' + code.trim())       // GET /barcode/8901058000290
+      // 1. Do we already have it?  GET /items?barcode=8901058000290 gives [] or [item]
+      const ours = await fetch('/items?barcode=' + code)
+      if (!ours.ok) throw new Error()
+      const [existing] = await ours.json()
+      if (existing) {
+        setNote('')
+        onExisting(existing)
+        return
+      }
+      // 2. If not, ask Open Food Facts what it is.  GET /barcode/8901058000290
+      const response = await fetch('/barcode/' + code)
       if (response.status === 404) {
         setNote('This barcode isn’t known. Type the details below.')
       } else if (!response.ok) {
@@ -37,8 +49,9 @@ function BarcodeLookup({ onFound }) {
     <div className="barcode">
       <label htmlFor="barcode"><span><strong>Barcode</strong> (optional, fills in the details)</span></label>
       <div className="barcode-row">
-        <input id="barcode" inputMode="numeric" placeholder="Type or scan it"
-          value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={handleKeyDown} />
+        <input id="barcode" inputMode="numeric" placeholder="Type or scan it" autoFocus
+          pattern="\d{8,14}" title="8 to 14 digits"
+          value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={handleKeyDown} />
         <button type="button" onClick={lookUp} disabled={note === 'Looking…'}>Look up</button>
       </div>
       <p role="status">{note}</p>

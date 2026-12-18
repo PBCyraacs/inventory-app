@@ -5,10 +5,10 @@ const RAINY = 10            // mm in a day
 
 // What sells more around some holidays. Others just show their date.
 const HOLIDAY_CATEGORIES = [
-  [/christmas|new year/i, 'Bakery'],
+  [/christmas|new year/i, 'Chocolates'],
   [/pongal|sankranti|onam/i, 'Grains & Pulses'],
-  [/diwali|deepavali|holi$|raksha/i, 'Snacks'],
-  [/ramzan|ramadan|id-ul|eid/i, 'Fruits'],
+  [/diwali|deepavali|holi$|raksha/i, 'Chocolates'],
+  [/ramzan|ramadan|id-ul|eid/i, 'Grains & Pulses'],
 ]
 
 function categoryFor(holidayName) {
@@ -58,7 +58,7 @@ function Upcoming({ categories, onCategory }) {
             <span key={day.date}>{i === 0 ? 'Today' : dayName(day.date)} {Math.round(day.max)}°{day.rain >= 1 && ' rain'}</span>
           ))}
           {hot && hint('Hot days ahead', 'Beverages')}
-          {rainy && hint('Rain ahead', 'Household')}
+          {rainy && hint('Rain ahead', 'Tea')}
         </p>
       )}
       {holidays?.map((holiday) => (
