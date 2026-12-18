@@ -18,7 +18,7 @@ _Last updated: 2026-12-18_
 
 ### Database
 - **PostgreSQL**: stores the items
-- **schema.sql**: creates the `items` table
+- **schema.sql**: creates the `items` table; safe to run again to add new columns to an existing database
 - **seed.sql**: fills it with 100 real products and their barcodes (deletes existing items first)
 
 ### API endpoints
@@ -70,6 +70,7 @@ _Last updated: 2026-12-18_
 .venv/bin/uvicorn main:app --reload       # terminal 1: API on http://localhost:8000/docs
 cd frontend && npm run dev                # terminal 2: page on http://localhost:5173
 
+psql -h localhost -U inventory -d inventory -f schema.sql # add new columns, keeping the data
 psql -h localhost -U inventory -d inventory -f seed.sql   # reset to sample data (password: inventory)
 ```
 
@@ -79,3 +80,14 @@ Docker:
 docker build -t pbcyraacs/inventory-app . && docker push pbcyraacs/inventory-app
 docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data pbcyraacs/inventory-app
 ```
+
+Update Docker on another computer:
+
+```bash
+docker pull pbcyraacs/inventory-app
+docker rm -f inventory
+docker volume rm inventory-data     # only if starting fresh: deletes the items stored there
+docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data pbcyraacs/inventory-app
+```
+
+An existing `inventory-data` volume keeps its old items and table. The sample data and table changes only apply to a new, empty volume.
