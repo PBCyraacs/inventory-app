@@ -15,6 +15,8 @@ _Last updated: 2026-12-18_
 - **python-dotenv**: reads the database login from `.env`
 - **httpx**: sends requests to the outside APIs (`outside.py`)
 - **venv** (`.venv`) and **requirements.txt**: the project's own Python packages, with fixed versions
+- **requirements-dev.txt**: the packages above, plus the tools used only while developing
+- **Ruff**: checks the Python code
 
 ### Database
 - **PostgreSQL**: stores the items
@@ -55,6 +57,7 @@ _Last updated: 2026-12-18_
 - **Docker**: packages the app and database into one image (`Dockerfile`, `start.sh`, `.dockerignore`)
 - **Docker Hub**: hosts the image, `pbcyraacs/inventory-app`
 - **install.sh**: one-step setup on Ubuntu
+- **ShellCheck**: checks the shell scripts (`install.sh`, `start.sh`)
 - **.env** / **.env.example**: database login, kept out of Git
 
 ### Tools
@@ -69,6 +72,10 @@ _Last updated: 2026-12-18_
 
 .venv/bin/uvicorn main:app --reload       # terminal 1: API on http://localhost:8000/docs
 cd frontend && npm run dev                # terminal 2: page on http://localhost:5173
+
+.venv/bin/ruff check .                   # check the Python code
+cd frontend && npm run lint              # check the JavaScript code
+.venv/bin/shellcheck *.sh                # check the shell scripts
 
 psql -h localhost -U inventory -d inventory -f schema.sql # add new columns, keeping the data
 psql -h localhost -U inventory -d inventory -f seed.sql   # reset to sample data (password: inventory)

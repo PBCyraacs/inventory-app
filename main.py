@@ -4,7 +4,8 @@ from pathlib import Path
 import httpx
 import psycopg
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Path as UrlPath, Response
+from fastapi import FastAPI, HTTPException, Response
+from fastapi import Path as UrlPath
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row

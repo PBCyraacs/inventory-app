@@ -45,7 +45,7 @@ fi
 
 echo "==> 3/5 Python packages"
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements-dev.txt   # the app packages, plus the Ruff and ShellCheck linters
 
 echo "==> 4/5 Frontend packages"
 (cd frontend && npm ci)
