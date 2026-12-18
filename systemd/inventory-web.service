@@ -1,0 +1,6 @@
+[Service]
+WorkingDirectory=%h/inventory-app/frontend
+ExecStart=%h/.local/bin/node node_modules/.bin/vite
+
+[Install]
+WantedBy=default.target

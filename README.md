@@ -60,6 +60,7 @@ _Last updated: 2026-12-18_
 - **install.sh**: one-step setup on Ubuntu
 - **ShellCheck**: checks the shell scripts (`install.sh`, `start.sh`)
 - **.env** / **.env.example**: database login, kept out of Git
+- **systemd** (`systemd/*.service`): starts the API and page when an Ubuntu terminal opens; this laptop only, not in the Docker image
 
 ### Tools
 - **Git** and **GitHub**: version control and code hosting
@@ -81,6 +82,19 @@ cd frontend && npm run lint              # check the JavaScript code
 
 psql -h localhost -U inventory -d inventory -f schema.sql # add new columns, keeping the data
 psql -h localhost -U inventory -d inventory -f seed.sql   # reset to sample data (password: inventory)
+```
+
+Start automatically when an Ubuntu terminal opens (this laptop only):
+
+```bash
+mkdir -p ~/.config/systemd/user cp systemd/*.service ~/.config/systemd/user/              # first time, or after changing themcp systemd/*.service ~/.config/systemd/user/              # first time, or after changing them cp systemd/*.service ~/.config/systemd/user/  # first time, or after changing them
+systemctl --user daemon-reload                            # make systemd read the files again
+systemctl --user enable --now inventory-api inventory-web # start now and on every login
+
+systemctl --user status inventory-api                     # is it running?
+systemctl --user restart inventory-web                    # restart it
+journalctl --user -u inventory-api -f                     # watch its logs
+systemctl --user disable --now inventory-api inventory-web  # stop, and stop starting by itself
 ```
 
 Docker:

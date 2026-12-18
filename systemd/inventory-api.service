@@ -1,0 +1,6 @@
+[Service]
+WorkingDirectory=%h/inventory-app
+ExecStart=%h/inventory-app/.venv/bin/uvicorn main:app --reload
+
+[Install]
+WantedBy=default.target
