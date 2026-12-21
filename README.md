@@ -58,9 +58,23 @@ _Last updated: 2026-12-21_
 - **Docker**: packages the app and database into one image (`Dockerfile`, `start.sh`, `.dockerignore`)
 - **Docker Hub**: hosts the image, `pbcyraacs/inventory-app`
 - **install.sh**: one-step setup on Ubuntu
-- **ShellCheck**: checks the shell scripts (`install.sh`, `start.sh`, `autostart.sh`)
+- **ShellCheck**: checks the shell scripts (`install.sh`, `start.sh`, `autostart.sh`, `aws/ec2-user-data.sh`)
 - **.env** / **.env.example**: database login, kept out of Git
 - **systemd** (`systemd/*.service`, `autostart.sh`): starts one copy of the API and page when the first Ubuntu terminal opens, and stops them about 10 seconds after the last one closes; this laptop only, not in the Docker image
+
+### AWS (no Docker)
+This `nondocker-aws` branch runs the app on EC2 the same way as on the laptop, with no Docker. `main` is the laptop version; `docker` runs it on EC2 with Docker Compose and ECR.
+In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-resources.local.md` (not in Git) has the real values.
+- **AWS CLI** (`aws login`): signs in to AWS and runs the AWS commands
+- **AWS Budgets** (`inventory-app-monthly`): emails an alert if usage passes $1 a month
+- **EC2** (`inventory-app-nondocker`, t3.micro, Ubuntu 24.04, Sydney): one server with Postgres, Python and Node installed directly, the app on port 80
+- **EC2 user data** (`aws/ec2-user-data.sh`): first-boot script that adds 1 GB swap, clones this branch, runs `install.sh`, builds the page, installs the service and sets up the idle auto-stop
+- **systemd system service** (`aws/inventory-app.service`): starts the app at boot after Postgres, restarts it if it crashes, and lets it use port 80 without root
+- **Idle auto-stop** (systemd timer `idle-stop` on the server): stops the server when the app has had no `/items` requests for 30 minutes
+- **Security group** (`inventory-app-web`, shared with the `docker` server): HTTP from anywhere, SSH only from one IP address
+- **Elastic IP** (`3.24.112.135`): the server's fixed public address
+- **Key pair** (`inventory-app`): SSH login; the private key is `~/.ssh/inventory-app.pem`, outside the project
+- **aws-resources.md**: the list of everything created in AWS, tagged `Project=inventory-app`, and how to delete each one
 
 ### Tools
 - **Git** and **GitHub**: version control and code hosting
@@ -77,7 +91,7 @@ cd frontend && npm run dev                # terminal 2: page on http://localhost
 
 .venv/bin/ruff check .                   # check the Python code
 cd frontend && npm run lint              # check the JavaScript code
-.venv/bin/shellcheck *.sh                # check the shell scripts
+.venv/bin/shellcheck *.sh aws/*.sh       # check the shell scripts
 .venv/bin/sqlfluff lint                  # check the SQL files
 
 psql -h localhost -U inventory -d inventory -f schema.sql # add new columns, keeping the data
@@ -113,3 +127,30 @@ docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -
 ```
 
 An existing `inventory-data` volume keeps its old items and table. The sample data and table changes only apply to a new, empty volume.
+
+EC2 server without Docker (app on http://3.24.112.135):
+
+```bash
+aws login --remote --region ap-southeast-2                         # sign in again when the 12-hour login runs out
+aws ec2 start-instances --region ap-southeast-2 --instance-ids i-0cee759a8f1619312   # start it after an idle stop
+aws ec2 stop-instances --region ap-southeast-2 --instance-ids i-0cee759a8f1619312    # stop it now; the data stays
+ssh -i ~/.ssh/inventory-app.pem ubuntu@3.24.112.135                 # log in (only from the IP in the security group)
+
+# on the server:
+systemctl status inventory-app                    # is it running?
+journalctl -u inventory-app -f                    # watch its logs
+sudo systemctl restart inventory-app              # restart it
+sudo systemctl daemon-reload                      # after changing a .service file in /etc/systemd/system/
+journalctl -t idle-stop                           # when the idle auto-stop stopped the server
+sudo tail -f /var/log/cloud-init-output.log       # the first-boot setup's output
+
+# update to the newest code on GitHub:
+cd ~/inventory-app && git pull && ./install.sh && (cd frontend && npm run build) && sudo systemctl restart inventory-app
+```
+
+Update the SSH rule when your laptop's IP changes:
+
+```bash
+aws ec2 revoke-security-group-ingress --region ap-southeast-2 --group-id sg-003a6b9a32325b370 --protocol tcp --port 22 --cidr OLD_IP/32
+aws ec2 authorize-security-group-ingress --region ap-southeast-2 --group-id sg-003a6b9a32325b370 --protocol tcp --port 22 --cidr "$(curl -s https://checkip.amazonaws.com)/32"
+```
