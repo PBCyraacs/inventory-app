@@ -11,8 +11,9 @@ Requires=postgresql.service
 [Service]
 User=ubuntu
 WorkingDirectory=/home/ubuntu/inventory-app
+# start-api.sh fetches the database password from Parameter Store, then runs uvicorn on port 80.
 # One server for both: FastAPI serves the built page from frontend/dist. No --reload: that is for editing code.
-ExecStart=/home/ubuntu/inventory-app/.venv/bin/uvicorn main:app --host 0.0.0.0 --port 80
+ExecStart=/home/ubuntu/inventory-app/aws/start-api.sh
 # Ports below 1024 normally need root. This gives the app only that one power, not full root.
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 Restart=on-failure

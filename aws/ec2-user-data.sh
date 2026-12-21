@@ -2,6 +2,8 @@
 # Runs once, as root, the first time the EC2 server starts ("user data").
 # Sets the server up the same way as the laptop (install.sh), with no Docker,
 # then runs the app as a systemd service and sets up the idle auto-stop.
+# Needs, before launch: the /inventory-app/db-password parameter, and the
+# inventory-app-nondocker-ec2 IAM role attached to the server (see aws-resources.md).
 # Its output is in /var/log/cloud-init-output.log on the server.
 set -euo pipefail
 
@@ -15,6 +17,7 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 # 2. The code and everything it needs, exactly as on the laptop, then build the page once.
 apt-get update
 apt-get install -y git
+snap install aws-cli --classic           # to read the password from Parameter Store
 sudo -u ubuntu -H bash -c '
   set -euo pipefail
   git clone --branch nondocker-aws https://github.com/PBCyraacs/inventory-app.git ~/inventory-app
@@ -23,12 +26,20 @@ sudo -u ubuntu -H bash -c '
   cd frontend && PATH="$HOME/.local/bin:$PATH" npm run build
 '
 
-# 3. The app as a service: start it now and at every boot.
+# 3. Swap install.sh's default database password for the one in Parameter Store, and take it out
+#    of .env: start-api.sh gives the app the password when it starts.
+password=$(/snap/bin/aws ssm get-parameter --region ap-southeast-2 --name /inventory-app/db-password \
+  --with-decryption --query Parameter.Value --output text)
+echo "ALTER USER inventory PASSWORD '$password';" | (cd / && sudo -u postgres psql -q)
+unset password
+sed -i '/^DATABASE_URL=/d' /home/ubuntu/inventory-app/.env
+
+# 4. The app as a service: start it now and at every boot.
 cp /home/ubuntu/inventory-app/aws/inventory-app.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now postgresql inventory-app
 
-# 4. Idle auto-stop: every 5 minutes, check for app use in the last 30 minutes; if none, shut down.
+# 5. Idle auto-stop: every 5 minutes, check for app use in the last 30 minutes; if none, shut down.
 #    On EC2, shutting down from inside "stops" the server: compute charges pause, the disk and data stay.
 cat > /usr/local/bin/idle-stop <<'SCRIPT'
 #!/usr/bin/env bash
