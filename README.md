@@ -80,13 +80,6 @@ In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-reso
 - **Key pair** (`inventory-app`): SSH login; the private key is `~/.ssh/inventory-app.pem`, outside the project
 - **aws-resources.md**: the list of everything created in AWS, tagged `Project=inventory-app`, and how to delete each one
 
-### Infrastructure as code
-- **Terraform** (`terraform/`, installed in `~/.local/bin`): the server, Elastic IP, its own security group, IAM role and the Parameter Store password, written as code
-- **Terraform providers**: `hashicorp/aws` and `hashicorp/random` (makes the database password), versions fixed in `.terraform.lock.hcl`
-- **terraform.tfvars** (from `terraform.tfvars.example`, not in Git): your IP for the SSH rule
-- **Terraform state** (`terraform.tfstate`, not in Git): Terraform's record of what it made; holds the database password
-- Not in Terraform (shared with the `docker` branch, made by hand): the budget, the `inventory-app` key pair
-
 ### Tools
 - **Git** and **GitHub**: version control and code hosting
 - **Ubuntu on WSL**: the development machine
@@ -160,17 +153,6 @@ cd ~/inventory-app && git pull && .venv/bin/pip install -r requirements.txt && (
 
 # open the database (the password comes from Parameter Store):
 PGPASSWORD=$(aws ssm get-parameter --region ap-southeast-2 --name /inventory-app/db-password --with-decryption --query Parameter.Value --output text) psql -h localhost -U inventory -d inventory
-```
-
-Terraform (in `terraform/`; first time: `cp terraform.tfvars.example terraform.tfvars`, fill in your IP, then `terraform init`):
-
-```bash
-cd terraform
-terraform fmt && terraform validate     # tidy and check the files
-terraform plan                          # show what would be created, changed or deleted; changes nothing
-terraform apply                         # make AWS match the files (asks "yes" first)
-terraform output                        # the app's address and the SSH command
-terraform destroy                       # delete everything Terraform made (asks "yes" first)
 ```
 
 The database password in Parameter Store (from the laptop):

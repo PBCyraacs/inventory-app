@@ -2,8 +2,3 @@
 __pycache__/
 *.pyc
 .env
-# Terraform: downloaded plugins, the state file (it holds the database password) and your own values
-terraform/.terraform/
-*.tfstate
-*.tfstate.*
-terraform/terraform.tfvars
