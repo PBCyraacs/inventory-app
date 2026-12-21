@@ -1,0 +1,12 @@
+# Keeps /var/log/inventory-app.log small on the server: a new file each week, the last 4 kept.
+# Installed to /etc/logrotate.d/inventory-app. CloudWatch keeps its own copy for 7 days.
+/var/log/inventory-app.log {
+  weekly
+  rotate 4
+  compress
+  missingok
+  notifempty
+  postrotate
+    /usr/lib/rsyslog/rsyslog-rotate
+  endscript
+}
