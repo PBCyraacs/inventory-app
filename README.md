@@ -60,11 +60,12 @@ _Last updated: 2026-12-21_
 - **Docker Hub**: hosted the image, `pbcyraacs/inventory-app`, before ECR; no longer updated
 - **install.sh**: one-step setup on Ubuntu
 - **ShellCheck**: checks the shell scripts (`install.sh`, `autostart.sh`, `aws/ec2-user-data.sh`)
-- **.env** / **.env.example**: database logins (`DATABASE_URL` for this laptop, `POSTGRES_*` for the Compose database), kept out of Git
+- **.env** / **.env.example**: database logins (`DATABASE_URL` for this laptop, `POSTGRES_*` for the Compose database) and `APP_IMAGE` (the ECR address), kept out of Git
 - **systemd** (`systemd/*.service`, `autostart.sh`): starts one copy of the API and page when the first Ubuntu terminal opens, and stops them about 10 seconds after the last one closes; this laptop only, not in the Docker image
 
 ### AWS
 This `docker` branch runs the app on EC2 with Docker Compose and ECR. The `nondocker-aws` branch runs it on EC2 without Docker, with systemd service files; `main` is the laptop version.
+In the commands below, replace `ACCOUNT_ID` with your AWS account number (`aws sts get-caller-identity`) and `YOUR_IP` with your laptop's public IP. `aws-resources.local.md` (not in Git) has the real values.
 
 - **AWS CLI** (`aws login`): signs in to AWS and runs the AWS commands
 - **AWS Budgets** (`inventory-app-monthly`): emails an alert if usage passes $1 a month

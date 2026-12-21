@@ -25,8 +25,8 @@ services:
 
   app:
     build: .
-    # The private ECR repository. Pulling needs AWS access: the server's IAM role, or `aws ecr get-login-password` here.
-    image: ACCOUNT_ID.dkr.ecr.ap-southeast-2.amazonaws.com/inventory-app
+    # APP_IMAGE in .env: the private ECR repository. Pulling needs AWS access: the server's IAM role, or `aws ecr get-login-password` here.
+    image: ${APP_IMAGE:-inventory-app}
     restart: unless-stopped
     environment:
       # "db" is the database container's name; Docker's own network turns it into its address.
