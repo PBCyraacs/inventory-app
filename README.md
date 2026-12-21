@@ -69,11 +69,13 @@ In the commands below, replace `ACCOUNT_ID` with your AWS account number (`aws s
 
 - **AWS CLI** (`aws login`): signs in to AWS and runs the AWS commands
 - **AWS Budgets** (`inventory-app-monthly`): emails an alert if usage passes $1 a month
-- **EC2** (`inventory-app`, t3.micro, Ubuntu 24.04, Sydney): one server that runs the Compose setup, with the app on port 80
+- **EC2** (`inventory-app`, t3.micro, Ubuntu 24.04, Sydney): one server that runs the Compose setup, with the app on port 80; deleted when not needed and rebuilt with `aws/deploy.sh`
+- **aws/deploy.sh**: builds the server from nothing in about 2 minutes (server, Elastic IP, first-boot setup, app from ECR, random database password), optionally loading items from a `pg_dump` file
+- **aws/teardown.sh**: deletes the server, its disk and its Elastic IP; keeps the ECR repository, IAM role, security group and key pair
 - **EC2 user data** (`aws/ec2-user-data.sh`): first-boot script that installs Docker, Compose and the ECR login helper, adds 1 GB swap, and sets up the idle auto-stop
 - **Idle auto-stop** (systemd timer `idle-stop` on the server): stops the server when the app has had no `/items` requests for 30 minutes
 - **Security group** (`inventory-app-web`): the server's firewall: HTTP from anywhere, SSH only from one IP address
-- **Elastic IP** (`13.237.122.215`): the server's fixed public address
+- **Elastic IP** (`inventory-app-ip`): the server's fixed public address; a new one each time `deploy.sh` runs
 - **ECR** (`inventory-app` repository): private store for the app image, scans it for known security holes on each push, keeps the 5 newest; `docker-compose.yml` pulls the app image from here
 - **IAM role** (`inventory-app-ec2`, attached to the server as an instance profile): lets the server pull from the `inventory-app` ECR repository and nothing else
 - **amazon-ecr-credential-helper** (on the server): logs Docker in to ECR with the IAM role, so no password is stored
@@ -146,12 +148,16 @@ aws ecr describe-images --region ap-southeast-2 --repository-name inventory-app 
 aws ecr describe-image-scan-findings --region ap-southeast-2 --repository-name inventory-app --image-id imageTag=latest   # security scan
 ```
 
-EC2 server (app on http://13.237.122.215):
+EC2 server (deleted for now; `deploy.sh` prints the new address and instance ID):
 
 ```bash
-aws ec2 start-instances --instance-ids i-08e3cd04f6865cc15   # start it after an idle stop (about 1 minute)
-aws ec2 stop-instances --instance-ids i-08e3cd04f6865cc15    # stop it now; the data stays
-ssh -i ~/.ssh/inventory-app.pem ubuntu@13.237.122.215          # log in (only from the IP in the security group)
+./aws/deploy.sh                                                 # build it, with the 100 sample items
+./aws/deploy.sh ~/inventory-app-backups/docker-server-2026-12-21.sql   # or with the saved items
+./aws/teardown.sh                                               # delete it again (save the items first: see the script)
+
+aws ec2 start-instances --region ap-southeast-2 --instance-ids INSTANCE_ID   # start it after an idle stop (about 1 minute)
+aws ec2 stop-instances --region ap-southeast-2 --instance-ids INSTANCE_ID    # stop it now; the data stays
+ssh -i ~/.ssh/inventory-app.pem ubuntu@IP                       # log in (only from the IP in the security group)
 
 # on the server, in ~/inventory-app:
 docker compose ps                                               # are they running?
