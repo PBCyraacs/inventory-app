@@ -68,8 +68,12 @@ In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-reso
 - **AWS CLI** (`aws login`): signs in to AWS and runs the AWS commands
 - **AWS Budgets** (`inventory-app-monthly`): emails an alert if usage passes $1 a month
 - **EC2** (`inventory-app-nondocker`, t3.micro, Ubuntu 24.04, Sydney): one server with Postgres, Python and Node installed directly, the app on port 80
-- **EC2 user data** (`aws/ec2-user-data.sh`): first-boot script that adds 1 GB swap, clones this branch, runs `install.sh`, builds the page, installs the service and sets up the idle auto-stop
+- **EC2 user data** (`aws/ec2-user-data.sh`): first-boot script that adds 1 GB swap, clones this branch, runs `install.sh`, builds the page, sets the database password from Parameter Store, installs the service and sets up the idle auto-stop
 - **systemd system service** (`aws/inventory-app.service`): starts the app at boot after Postgres, restarts it if it crashes, and lets it use port 80 without root
+- **aws/start-api.sh**: run by the service; fetches the database password and starts uvicorn with it
+- **SSM Parameter Store** (`/inventory-app/db-password`, SecureString, encrypted with the `aws/ssm` key): the database password, kept out of every file
+- **IAM role** (`inventory-app-nondocker-ec2`, attached to the server): lets the server read that one parameter and nothing else
+- **AWS CLI on the server** (snap `aws-cli`): used by `start-api.sh` to read the parameter
 - **Idle auto-stop** (systemd timer `idle-stop` on the server): stops the server when the app has had no `/items` requests for 30 minutes
 - **Security group** (`inventory-app-web`, shared with the `docker` server): HTTP from anywhere, SSH only from one IP address
 - **Elastic IP** (`3.24.112.135`): the server's fixed public address
@@ -144,8 +148,18 @@ sudo systemctl daemon-reload                      # after changing a .service fi
 journalctl -t idle-stop                           # when the idle auto-stop stopped the server
 sudo tail -f /var/log/cloud-init-output.log       # the first-boot setup's output
 
-# update to the newest code on GitHub:
-cd ~/inventory-app && git pull && ./install.sh && (cd frontend && npm run build) && sudo systemctl restart inventory-app
+# update to the newest code on GitHub (install.sh is not run again: it expects the old default password):
+cd ~/inventory-app && git pull && .venv/bin/pip install -r requirements.txt && (cd frontend && npm ci && npm run build) && sudo systemctl restart inventory-app
+
+# open the database (the password comes from Parameter Store):
+PGPASSWORD=$(aws ssm get-parameter --region ap-southeast-2 --name /inventory-app/db-password --with-decryption --query Parameter.Value --output text) psql -h localhost -U inventory -d inventory
+```
+
+The database password in Parameter Store (from the laptop):
+
+```bash
+aws ssm describe-parameters --region ap-southeast-2 --parameter-filters Key=Name,Values=/inventory-app/db-password   # details, not the value
+aws ssm get-parameter --region ap-southeast-2 --name /inventory-app/db-password --with-decryption --query Parameter.Value --output text   # show it
 ```
 
 Update the SSH rule when your laptop's IP changes:
