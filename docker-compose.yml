@@ -1,0 +1,41 @@
+# Runs the app as two containers: "db" (Postgres) and "app" (the API and page).
+# The database login comes from .env, which is never uploaded to GitHub.
+# Start:  docker compose up -d --build     Stop:  docker compose down
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data            # the items live here, and survive restarts
+      # Postgres runs these by itself, in order, but only when the volume is brand new.
+      - ./schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/2-seed.sql:ro
+    healthcheck:                                    # "ready" only once Postgres accepts logins
+      # -h 127.0.0.1: the short-lived server that runs schema.sql and seed.sql does not listen there,
+      # so this waits for the real one.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      retries: 30
+    # No "ports": the database can only be reached by the app container, not from outside.
+
+  app:
+    build: .
+    image: pbcyraacs/inventory-app
+    restart: unless-stopped
+    environment:
+      # "db" is the database container's name; Docker's own network turns it into its address.
+      DATABASE_URL: "host=db dbname=${POSTGRES_DB} user=${POSTGRES_USER} password=${POSTGRES_PASSWORD}"
+    ports:
+      # APP_PORT in .env: unset = http://localhost:8080 on this computer only; 80 on the AWS server.
+      - "${APP_PORT:-127.0.0.1:8080}:8000"
+    depends_on:
+      db:
+        condition: service_healthy                  # wait for the database before starting
+
+volumes:
+  db-data:

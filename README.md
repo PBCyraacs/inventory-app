@@ -55,12 +55,24 @@ _Last updated: 2026-12-21_
 - **Barcode scanner**: works as a keyboard, typing the number and pressing Enter
 
 ### Packaging and setup
-- **Docker**: packages the app and database into one image (`Dockerfile`, `start.sh`, `.dockerignore`)
+- **Docker**: packages the API and built page into one image (`Dockerfile`, `.dockerignore`), with no database or passwords inside
+- **Docker Compose** (`docker-compose.yml`): runs two containers, `app` and `db` (the official `postgres:16` image), with a `db-data` volume for the items
 - **Docker Hub**: hosts the image, `pbcyraacs/inventory-app`
 - **install.sh**: one-step setup on Ubuntu
-- **ShellCheck**: checks the shell scripts (`install.sh`, `start.sh`, `autostart.sh`)
-- **.env** / **.env.example**: database login, kept out of Git
-- **systemd** (`systemd/*.service`, `autostart.sh`): starts the API and page when an Ubuntu terminal opens; this laptop only, not in the Docker image
+- **ShellCheck**: checks the shell scripts (`install.sh`, `autostart.sh`, `aws/ec2-user-data.sh`)
+- **.env** / **.env.example**: database logins (`DATABASE_URL` for this laptop, `POSTGRES_*` for the Compose database), kept out of Git
+- **systemd** (`systemd/*.service`, `autostart.sh`): starts one copy of the API and page when the first Ubuntu terminal opens, and stops them about 10 seconds after the last one closes; this laptop only, not in the Docker image
+
+### AWS
+- **AWS CLI** (`aws login`): signs in to AWS and runs the AWS commands
+- **AWS Budgets** (`inventory-app-monthly`): emails an alert if usage passes $1 a month
+- **EC2** (`inventory-app`, t3.micro, Ubuntu 24.04, Sydney): one server that runs the Compose setup, with the app on port 80
+- **EC2 user data** (`aws/ec2-user-data.sh`): first-boot script that installs Docker and Compose, adds 1 GB swap, and sets up the idle auto-stop
+- **Idle auto-stop** (systemd timer `idle-stop` on the server): stops the server when the app has had no `/items` requests for 30 minutes
+- **Security group** (`inventory-app-web`): the server's firewall: HTTP from anywhere, SSH only from one IP address
+- **Elastic IP** (`13.237.122.215`): the server's fixed public address
+- **Key pair** (`inventory-app`): SSH login; the private key is `~/.ssh/inventory-app.pem`, outside the project
+- **aws-resources.md**: the list of everything created in AWS, tagged `Project=inventory-app`, and how to delete each one
 
 ### Tools
 - **Git** and **GitHub**: version control and code hosting
@@ -77,14 +89,14 @@ cd frontend && npm run dev                # terminal 2: page on http://localhost
 
 .venv/bin/ruff check .                   # check the Python code
 cd frontend && npm run lint              # check the JavaScript code
-.venv/bin/shellcheck *.sh                # check the shell scripts
+.venv/bin/shellcheck *.sh aws/*.sh       # check the shell scripts
 .venv/bin/sqlfluff lint                  # check the SQL files
 
 psql -h localhost -U inventory -d inventory -f schema.sql # add new columns, keeping the data
 psql -h localhost -U inventory -d inventory -f seed.sql   # reset to sample data (password: inventory)
 ```
 
-Start automatically when an Ubuntu terminal opens (this laptop only):
+Start automatically when the first Ubuntu terminal opens, and stop after the last one closes (this laptop only):
 
 ```bash
 ./autostart.sh                                            # first time only
@@ -96,20 +108,53 @@ journalctl --user -u inventory-api -f                     # watch its logs
 systemctl --user disable --now inventory-api inventory-web  # stop, and stop starting by itself
 ```
 
-Docker:
+Docker (first time: `sudo apt-get install -y docker-compose-v2`, and add the `POSTGRES_*` lines from `.env.example` to `.env`):
 
 ```bash
-docker build -t pbcyraacs/inventory-app . && docker push pbcyraacs/inventory-app
-docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data pbcyraacs/inventory-app
+docker compose up -d --build        # build the app image and start both containers: http://localhost:8080
+docker compose ps                   # are they running and healthy?
+docker compose logs -f app          # watch the API's logs (or: db)
+docker compose down                 # stop and remove the containers; the items stay in the volume
+docker compose down -v              # also delete the volume: the next start makes a fresh database from schema.sql and seed.sql
+docker compose exec db psql -U inventory -d inventory     # open the database
+docker compose push app             # upload the app image to Docker Hub
 ```
 
-Update Docker on another computer:
+AWS:
 
 ```bash
-docker pull pbcyraacs/inventory-app
-docker rm -f inventory
-docker volume rm inventory-data     # only if starting fresh: deletes the items stored there
-docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data pbcyraacs/inventory-app
+aws login --remote --region ap-southeast-2     # sign in again when the 12-hour login runs out
+aws sts get-caller-identity                    # which account and role am I using?
+aws budgets describe-budgets --region us-east-1 --account-id ACCOUNT_ID   # see the budget
+aws freetier get-account-plan-state --region us-east-1                      # credits left
 ```
 
-An existing `inventory-data` volume keeps its old items and table. The sample data and table changes only apply to a new, empty volume.
+EC2 server (app on http://13.237.122.215):
+
+```bash
+aws ec2 start-instances --instance-ids i-08e3cd04f6865cc15   # start it after an idle stop (about 1 minute)
+aws ec2 stop-instances --instance-ids i-08e3cd04f6865cc15    # stop it now; the data stays
+ssh -i ~/.ssh/inventory-app.pem ubuntu@13.237.122.215          # log in (only from the IP in the security group)
+
+# on the server, in ~/inventory-app:
+docker compose ps                                               # are they running?
+docker compose logs -f app                                      # watch the API's logs
+docker compose pull && docker compose up -d --no-build          # update to the newest image on Docker Hub
+journalctl -t idle-stop                                         # when the idle auto-stop stopped the server
+```
+
+Update the server's address in the SSH rule when your laptop's IP changes:
+
+```bash
+aws ec2 revoke-security-group-ingress --group-id sg-003a6b9a32325b370 --protocol tcp --port 22 --cidr OLD_IP/32
+aws ec2 authorize-security-group-ingress --group-id sg-003a6b9a32325b370 --protocol tcp --port 22 --cidr "$(curl -s https://checkip.amazonaws.com)/32"
+```
+
+Run on another computer: copy `docker-compose.yml`, `schema.sql`, `seed.sql` and a `.env` with the `POSTGRES_*` lines into one folder, then:
+
+```bash
+docker compose pull                 # get the latest app image from Docker Hub
+docker compose up -d --no-build     # start, or restart with the new image; the items are kept
+```
+
+The `db-data` volume keeps its items and table. `schema.sql` and `seed.sql` only run on a new, empty volume.
