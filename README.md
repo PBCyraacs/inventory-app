@@ -57,20 +57,25 @@ _Last updated: 2026-12-21_
 ### Packaging and setup
 - **Docker**: packages the API and built page into one image (`Dockerfile`, `.dockerignore`), with no database or passwords inside
 - **Docker Compose** (`docker-compose.yml`): runs two containers, `app` and `db` (the official `postgres:16` image), with a `db-data` volume for the items
-- **Docker Hub**: hosts the image, `pbcyraacs/inventory-app`
+- **Docker Hub**: hosted the image, `pbcyraacs/inventory-app`, before ECR; no longer updated
 - **install.sh**: one-step setup on Ubuntu
 - **ShellCheck**: checks the shell scripts (`install.sh`, `autostart.sh`, `aws/ec2-user-data.sh`)
 - **.env** / **.env.example**: database logins (`DATABASE_URL` for this laptop, `POSTGRES_*` for the Compose database), kept out of Git
 - **systemd** (`systemd/*.service`, `autostart.sh`): starts one copy of the API and page when the first Ubuntu terminal opens, and stops them about 10 seconds after the last one closes; this laptop only, not in the Docker image
 
 ### AWS
+This `docker` branch runs the app on EC2 with Docker Compose and ECR. The `nondocker-aws` branch runs it on EC2 without Docker, with systemd service files; `main` is the laptop version.
+
 - **AWS CLI** (`aws login`): signs in to AWS and runs the AWS commands
 - **AWS Budgets** (`inventory-app-monthly`): emails an alert if usage passes $1 a month
 - **EC2** (`inventory-app`, t3.micro, Ubuntu 24.04, Sydney): one server that runs the Compose setup, with the app on port 80
-- **EC2 user data** (`aws/ec2-user-data.sh`): first-boot script that installs Docker and Compose, adds 1 GB swap, and sets up the idle auto-stop
+- **EC2 user data** (`aws/ec2-user-data.sh`): first-boot script that installs Docker, Compose and the ECR login helper, adds 1 GB swap, and sets up the idle auto-stop
 - **Idle auto-stop** (systemd timer `idle-stop` on the server): stops the server when the app has had no `/items` requests for 30 minutes
 - **Security group** (`inventory-app-web`): the server's firewall: HTTP from anywhere, SSH only from one IP address
 - **Elastic IP** (`13.237.122.215`): the server's fixed public address
+- **ECR** (`inventory-app` repository): private store for the app image, scans it for known security holes on each push, keeps the 5 newest; `docker-compose.yml` pulls the app image from here
+- **IAM role** (`inventory-app-ec2`, attached to the server as an instance profile): lets the server pull from the `inventory-app` ECR repository and nothing else
+- **amazon-ecr-credential-helper** (on the server): logs Docker in to ECR with the IAM role, so no password is stored
 - **Key pair** (`inventory-app`): SSH login; the private key is `~/.ssh/inventory-app.pem`, outside the project
 - **aws-resources.md**: the list of everything created in AWS, tagged `Project=inventory-app`, and how to delete each one
 
@@ -117,7 +122,7 @@ docker compose logs -f app          # watch the API's logs (or: db)
 docker compose down                 # stop and remove the containers; the items stay in the volume
 docker compose down -v              # also delete the volume: the next start makes a fresh database from schema.sql and seed.sql
 docker compose exec db psql -U inventory -d inventory     # open the database
-docker compose push app             # upload the app image to Docker Hub
+docker compose push app             # upload the app image to ECR (log in first: see below)
 ```
 
 AWS:
@@ -127,6 +132,17 @@ aws login --remote --region ap-southeast-2     # sign in again when the 12-hour 
 aws sts get-caller-identity                    # which account and role am I using?
 aws budgets describe-budgets --region us-east-1 --account-id ACCOUNT_ID   # see the budget
 aws freetier get-account-plan-state --region us-east-1                      # credits left
+```
+
+Push the app image to ECR (the login lasts 12 hours):
+
+```bash
+ECR=ACCOUNT_ID.dkr.ecr.ap-southeast-2.amazonaws.com
+aws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin $ECR
+docker build --pull --provenance=false -t $ECR/inventory-app:latest -t $ECR/inventory-app:"$(git rev-parse --short HEAD)" .
+docker push $ECR/inventory-app:latest && docker push $ECR/inventory-app:"$(git rev-parse --short HEAD)"
+aws ecr describe-images --region ap-southeast-2 --repository-name inventory-app              # list the images
+aws ecr describe-image-scan-findings --region ap-southeast-2 --repository-name inventory-app --image-id imageTag=latest   # security scan
 ```
 
 EC2 server (app on http://13.237.122.215):
@@ -139,7 +155,7 @@ ssh -i ~/.ssh/inventory-app.pem ubuntu@13.237.122.215          # log in (only fr
 # on the server, in ~/inventory-app:
 docker compose ps                                               # are they running?
 docker compose logs -f app                                      # watch the API's logs
-docker compose pull && docker compose up -d --no-build          # update to the newest image on Docker Hub
+docker compose pull && docker compose up -d --no-build          # update to the newest image in ECR
 journalctl -t idle-stop                                         # when the idle auto-stop stopped the server
 ```
 
@@ -150,10 +166,10 @@ aws ec2 revoke-security-group-ingress --group-id sg-003a6b9a32325b370 --protocol
 aws ec2 authorize-security-group-ingress --group-id sg-003a6b9a32325b370 --protocol tcp --port 22 --cidr "$(curl -s https://checkip.amazonaws.com)/32"
 ```
 
-Run on another computer: copy `docker-compose.yml`, `schema.sql`, `seed.sql` and a `.env` with the `POSTGRES_*` lines into one folder, then:
+Run on another computer: copy `docker-compose.yml`, `schema.sql`, `seed.sql` and a `.env` with the `POSTGRES_*` lines into one folder, log Docker in to ECR (the `aws ecr get-login-password` line above), then:
 
 ```bash
-docker compose pull                 # get the latest app image from Docker Hub
+docker compose pull                 # get the latest app image from ECR
 docker compose up -d --no-build     # start, or restart with the new image; the items are kept
 ```
 

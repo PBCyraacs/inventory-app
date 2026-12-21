@@ -6,8 +6,12 @@ set -euo pipefail
 
 # 1. Docker and Compose, from Ubuntu's own packages.
 apt-get update
-apt-get install -y docker.io docker-compose-v2
+apt-get install -y docker.io docker-compose-v2 amazon-ecr-credential-helper
 usermod -aG docker ubuntu                # lets the "ubuntu" user run docker without sudo
+# Docker logs in to ECR by itself, with the server's IAM role: no password stored.
+mkdir -p /home/ubuntu/.docker
+echo '{"credHelpers":{"ACCOUNT_ID.dkr.ecr.ap-southeast-2.amazonaws.com":"ecr-login"}}' > /home/ubuntu/.docker/config.json
+chown -R ubuntu:ubuntu /home/ubuntu/.docker
 mkdir -p /home/ubuntu/inventory-app
 chown ubuntu:ubuntu /home/ubuntu/inventory-app
 
