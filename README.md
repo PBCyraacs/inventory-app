@@ -2,7 +2,7 @@
 
 A web app for tracking supermarket stock: a React page, a FastAPI backend and a PostgreSQL database.
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-21_
 
 ## Technical components
 
@@ -58,9 +58,9 @@ _Last updated: 2026-12-18_
 - **Docker**: packages the app and database into one image (`Dockerfile`, `start.sh`, `.dockerignore`)
 - **Docker Hub**: hosts the image, `pbcyraacs/inventory-app`
 - **install.sh**: one-step setup on Ubuntu
-- **ShellCheck**: checks the shell scripts (`install.sh`, `start.sh`)
+- **ShellCheck**: checks the shell scripts (`install.sh`, `start.sh`, `autostart.sh`)
 - **.env** / **.env.example**: database login, kept out of Git
-- **systemd** (`systemd/*.service`): starts the API and page when an Ubuntu terminal opens; this laptop only, not in the Docker image
+- **systemd** (`systemd/*.service`, `autostart.sh`): starts the API and page when an Ubuntu terminal opens; this laptop only, not in the Docker image
 
 ### Tools
 - **Git** and **GitHub**: version control and code hosting
@@ -87,9 +87,8 @@ psql -h localhost -U inventory -d inventory -f seed.sql   # reset to sample data
 Start automatically when an Ubuntu terminal opens (this laptop only):
 
 ```bash
-mkdir -p ~/.config/systemd/user && cp systemd/*.service ~/.config/systemd/user/  # first time, or after changing them
-systemctl --user daemon-reload                            # make systemd read the files again
-systemctl --user enable --now inventory-api inventory-web # start now and on every login
+./autostart.sh                                            # first time only
+systemctl --user daemon-reload                            # after changing a .service file
 
 systemctl --user status inventory-api                     # is it running?
 systemctl --user restart inventory-web                    # restart it
