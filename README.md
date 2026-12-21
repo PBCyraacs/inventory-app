@@ -60,7 +60,7 @@ _Last updated: 2026-12-21_
 - **install.sh**: one-step setup on Ubuntu
 - **ShellCheck**: checks the shell scripts (`install.sh`, `start.sh`, `autostart.sh`)
 - **.env** / **.env.example**: database login, kept out of Git
-- **systemd** (`systemd/*.service`, `autostart.sh`): starts the API and page when an Ubuntu terminal opens; this laptop only, not in the Docker image
+- **systemd** (`systemd/*.service`, `autostart.sh`): starts one copy of the API and page when the first Ubuntu terminal opens, and stops them about 10 seconds after the last one closes; this laptop only, not in the Docker image
 
 ### Tools
 - **Git** and **GitHub**: version control and code hosting
@@ -84,7 +84,7 @@ psql -h localhost -U inventory -d inventory -f schema.sql # add new columns, kee
 psql -h localhost -U inventory -d inventory -f seed.sql   # reset to sample data (password: inventory)
 ```
 
-Start automatically when an Ubuntu terminal opens (this laptop only):
+Start automatically when the first Ubuntu terminal opens, and stop after the last one closes (this laptop only):
 
 ```bash
 ./autostart.sh                                            # first time only
