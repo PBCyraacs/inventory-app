@@ -2,8 +2,8 @@
 # Runs once, as root, the first time the EC2 server starts ("user data").
 # Sets the server up the same way as the laptop (install.sh), with no Docker,
 # then runs the app as a systemd service and sets up the idle auto-stop.
-# Needs, before launch: the /inventory-app/db-password parameter, and the
-# inventory-app-nondocker-ec2 IAM role attached to the server (see aws-resources.md).
+# Needs, before launch: the /inventory-app/db-password parameter, the /inventory-app/app log group,
+# and the inventory-app-nondocker-ec2 IAM role attached to the server (see aws-resources.md).
 # Its output is in /var/log/cloud-init-output.log on the server.
 set -euo pipefail
 
@@ -34,12 +34,26 @@ echo "ALTER USER inventory PASSWORD '$password';" | (cd / && sudo -u postgres ps
 unset password
 sed -i '/^DATABASE_URL=/d' /home/ubuntu/inventory-app/.env
 
-# 4. The app as a service: start it now and at every boot.
+# 4. CloudWatch: rsyslog copies the app's log lines to their own file (set up before the app starts,
+#    so no lines are missed); the CloudWatch agent sends that file, and memory and disk use, to CloudWatch.
+cd /home/ubuntu/inventory-app
+cp aws/rsyslog-inventory-app.conf /etc/rsyslog.d/30-inventory-app.conf
+cp aws/logrotate-inventory-app /etc/logrotate.d/inventory-app
+systemctl restart rsyslog
+curl -fsSL -o /tmp/cwagent.deb \
+  https://amazoncloudwatch-agent-ap-southeast-2.s3.ap-southeast-2.amazonaws.com/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb
+dpkg -i -E /tmp/cwagent.deb
+rm /tmp/cwagent.deb
+usermod -aG adm cwagent                  # lets the agent read /var/log/inventory-app.log
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s \
+  -c file:/home/ubuntu/inventory-app/aws/cloudwatch-agent.json
+
+# 5. The app as a service: start it now and at every boot.
 cp /home/ubuntu/inventory-app/aws/inventory-app.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now postgresql inventory-app
 
-# 5. Idle auto-stop: every 5 minutes, check for app use in the last 30 minutes; if none, shut down.
+# 6. Idle auto-stop: every 5 minutes, check for app use in the last 30 minutes; if none, shut down.
 #    On EC2, shutting down from inside "stops" the server: compute charges pause, the disk and data stay.
 cat > /usr/local/bin/idle-stop <<'SCRIPT'
 #!/usr/bin/env bash

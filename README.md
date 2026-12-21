@@ -74,6 +74,16 @@ In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-reso
 - **SSM Parameter Store** (`/inventory-app/db-password`, SecureString, encrypted with the `aws/ssm` key): the database password, kept out of every file
 - **IAM role** (`inventory-app-nondocker-ec2`, attached to the server): lets the server read that one parameter and nothing else
 - **AWS CLI on the server** (snap `aws-cli`): used by `start-api.sh` to read the parameter
+
+### Monitoring
+- **rsyslog** (`aws/rsyslog-inventory-app.conf`): copies the app's log lines to `/var/log/inventory-app.log` on the server
+- **logrotate** (`aws/logrotate-inventory-app`): starts that file afresh each week, keeps 4
+- **CloudWatch agent** (`aws/cloudwatch-agent.json`, service `amazon-cloudwatch-agent`): sends that file to CloudWatch Logs, and memory and disk use to CloudWatch every minute
+- **CloudWatch Logs** (log group `/inventory-app/app`, kept 7 days): the app's logs, readable without logging in to the server
+- **CloudWatch metrics**: `CPUUtilization` and `StatusCheckFailed` (sent by EC2), `mem_used_percent` and `disk_used_percent` (sent by the agent, namespace `CWAgent`)
+- **CloudWatch alarms**: `inventory-app-cpu-high` (over 80% for 10 min), `inventory-app-memory-high` (over 90% for 10 min), `inventory-app-disk-high` (over 80% full), `inventory-app-status-check-failed` (AWS health check failing for 2 min); no data, such as after an idle stop, counts as OK
+- **SNS topic** (`inventory-app-alerts`): emails the alarms, and when they are back to OK
+- The server's IAM role also has `cloudwatch-agent`: write to that log group, and send metrics to `CWAgent` only
 - **Idle auto-stop** (systemd timer `idle-stop` on the server): stops the server when the app has had no `/items` requests for 30 minutes
 - **Security group** (`inventory-app-web`, shared with the `docker` server): HTTP from anywhere, SSH only from one IP address
 - **Elastic IP** (`3.24.112.135`): the server's fixed public address
@@ -161,6 +171,17 @@ The database password in Parameter Store (from the laptop):
 aws ssm describe-parameters --region ap-southeast-2 --parameter-filters Key=Name,Values=/inventory-app/db-password   # details, not the value
 aws ssm get-parameter --region ap-southeast-2 --name /inventory-app/db-password --with-decryption --query Parameter.Value --output text   # show it
 ```
+
+CloudWatch (from the laptop):
+
+```bash
+aws logs tail /inventory-app/app --region ap-southeast-2 --follow                     # watch the app's logs live
+aws logs tail /inventory-app/app --region ap-southeast-2 --since 1h --filter-pattern '" 500 "'   # errors in the last hour
+aws cloudwatch describe-alarms --region ap-southeast-2 --alarm-name-prefix inventory-app --query 'MetricAlarms[].[AlarmName,StateValue]' --output table
+aws cloudwatch set-alarm-state --region ap-southeast-2 --alarm-name inventory-app-cpu-high --state-value ALARM --state-reason "testing the email"   # send a test alert
+```
+
+On the server: `systemctl status amazon-cloudwatch-agent` (is it running?), `sudo tail -f /var/log/inventory-app.log` (what it sends).
 
 Update the SSH rule when your laptop's IP changes:
 
