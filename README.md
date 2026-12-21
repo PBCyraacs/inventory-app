@@ -56,7 +56,7 @@ _Last updated: 2026-12-21_
 
 ### Packaging and setup
 - **Docker**: packages the app and database into one image (`Dockerfile`, `start.sh`, `.dockerignore`)
-- **Docker Hub**: hosts the image, `pbcyraacs/inventory-app`
+- **Docker Hub**: hosts the image, `pbcyraacs/inventory-app` (private: `docker login` first)
 - **install.sh**: one-step setup on Ubuntu
 - **ShellCheck**: checks the shell scripts (`install.sh`, `start.sh`, `autostart.sh`, `aws/ec2-user-data.sh`)
 - **.env** / **.env.example**: database login, kept out of Git
@@ -137,6 +137,7 @@ docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -
 Update Docker on another computer:
 
 ```bash
+docker login                        # the image is private
 docker pull pbcyraacs/inventory-app
 docker rm -f inventory
 docker volume rm inventory-data     # only if starting fresh: deletes the items stored there

@@ -18,6 +18,7 @@ Done 2026-12-21:
 - End of session: checked that no EC2 server is running.
 - Committed and pushed CLAUDE.md and SESSION_LOG.md.
 - Made the GitHub repo private, released the Elastic IP, and put aws-resources.local.md (real IDs) in Git.
+- Made the Docker Hub image pbcyraacs/inventory-app private (README updated).
 
 Open questions / next:
 - None. Server is stopped; start it with the command in README.md when needed (it gets a new public IP each start).
