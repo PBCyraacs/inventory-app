@@ -1,0 +1,2 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is not uploaded to GitHub.
+my_ip = "YOUR_IP"
