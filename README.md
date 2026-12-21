@@ -85,9 +85,11 @@ In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-reso
 - **SNS topic** (`inventory-app-alerts`): emails the alarms, and when they are back to OK
 - The server's IAM role also has `cloudwatch-agent`: write to that log group, and send metrics to `CWAgent` only
 - **Idle auto-stop** (systemd timer `idle-stop` on the server): stops the server when the app has had no `/items` requests for 30 minutes
-- **Security group** (`inventory-app-web`, shared with the `docker` server): HTTP from anywhere, SSH only from one IP address
-- **Elastic IP** (`3.24.112.135`): the server's fixed public address
-- **API Gateway HTTP API** (`inventory-app-nondocker`): HTTPS address https://u3hx3p2n05.execute-api.ap-southeast-2.amazonaws.com with AWS's certificate, passing every request on to the server over HTTP; limited to 20 requests a second
+- **Security group** (`inventory-app-web`): HTTP only from the VPC link below, SSH only from one IP address
+- **Elastic IP** (`3.24.112.135`): the server's fixed public address, for SSH and the server's own downloads; the app is not reachable on it
+- **API Gateway HTTP API** (`inventory-app-nondocker`): HTTPS address https://u3hx3p2n05.execute-api.ap-southeast-2.amazonaws.com with AWS's certificate, passing every request on to the server over HTTP inside AWS's private network; limited to 20 requests a second
+- **API Gateway VPC link** (`inventory-app-nondocker`, security group `inventory-app-nondocker-vpclink`): API Gateway's way into the private network to reach the server
+- **Cloud Map** (namespace `inventory-app`, service `nondocker-app`): tells the VPC link the server's private address, `172.31.37.199:80`
 - **Key pair** (`inventory-app`): SSH login; the private key is `~/.ssh/inventory-app.pem`, outside the project
 - **aws-resources.md**: the list of everything created in AWS, tagged `Project=inventory-app`, and how to delete each one
 
@@ -143,7 +145,7 @@ docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -
 
 An existing `inventory-data` volume keeps its old items and table. The sample data and table changes only apply to a new, empty volume.
 
-EC2 server without Docker (app on https://u3hx3p2n05.execute-api.ap-southeast-2.amazonaws.com, or http://3.24.112.135 directly):
+EC2 server without Docker (app on https://u3hx3p2n05.execute-api.ap-southeast-2.amazonaws.com only):
 
 ```bash
 aws login --remote --region ap-southeast-2                         # sign in again when the 12-hour login runs out
