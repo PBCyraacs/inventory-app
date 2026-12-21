@@ -64,7 +64,7 @@ _Last updated: 2026-12-21_
 
 ### AWS (no Docker)
 This `nondocker-aws` branch runs the app on EC2 the same way as on the laptop, with no Docker. `main` is the laptop version; `docker` runs it on EC2 with Docker Compose and ECR.
-In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-resources.local.md` (not in Git) has the real values.
+In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-resources.local.md` has the real values (the GitHub repo is private).
 - **AWS CLI** (`aws login`): signs in to AWS and runs the AWS commands
 - **AWS Budgets** (`inventory-app-monthly`): emails an alert if usage passes $1 a month
 - **EC2** (`inventory-app-nondocker`, t3.micro, Ubuntu 24.04, Sydney): one server with Postgres, Python and Node installed directly, the app on port 80
@@ -86,7 +86,7 @@ In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-reso
 - The server's IAM role also has `cloudwatch-agent`: write to that log group, and send metrics to `CWAgent` only
 - **Idle auto-stop** (systemd timer `idle-stop` on the server): stops the server when the app has had no `/items` requests for 30 minutes
 - **Security group** (`inventory-app-web`): HTTP only from the VPC link below, SSH only from one IP address
-- **Elastic IP** (`3.24.112.135`): the server's fixed public address, for SSH and the server's own downloads; the app is not reachable on it
+- **Public IP** (automatic, new on every start): for SSH and the server's own downloads; the app is not reachable on it
 - **API Gateway HTTP API** (`inventory-app-nondocker`): HTTPS address https://u3hx3p2n05.execute-api.ap-southeast-2.amazonaws.com with AWS's certificate, passing every request on to the server over HTTP inside AWS's private network; limited to 20 requests a second
 - **API Gateway VPC link** (`inventory-app-nondocker`, security group `inventory-app-nondocker-vpclink`): API Gateway's way into the private network to reach the server
 - **Cloud Map** (namespace `inventory-app`, service `nondocker-app`): tells the VPC link the server's private address, `172.31.37.199:80`
@@ -151,7 +151,8 @@ EC2 server without Docker (app on https://u3hx3p2n05.execute-api.ap-southeast-2.
 aws login --remote --region ap-southeast-2                         # sign in again when the 12-hour login runs out
 aws ec2 start-instances --region ap-southeast-2 --instance-ids i-0cee759a8f1619312   # start it after an idle stop
 aws ec2 stop-instances --region ap-southeast-2 --instance-ids i-0cee759a8f1619312    # stop it now; the data stays
-ssh -i ~/.ssh/inventory-app.pem ubuntu@3.24.112.135                 # log in (only from the IP in the security group)
+SERVER_IP=$(aws ec2 describe-instances --region ap-southeast-2 --instance-ids i-0cee759a8f1619312 --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)   # its public IP changes on every start
+ssh -i ~/.ssh/inventory-app.pem ubuntu@"$SERVER_IP"                # log in (only from the IP in the security group)
 
 # on the server:
 systemctl status inventory-app                    # is it running?

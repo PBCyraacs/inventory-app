@@ -16,7 +16,8 @@ Done 2026-12-21:
 - Wrote a one-paragraph summary of the app for the user's progress report.
 - Moved this log out of CLAUDE.md into SESSION_LOG.md.
 - End of session: checked that no EC2 server is running.
-- Committed and pushed CLAUDE.md and SESSION_LOG.md; GitHub is up to date.
+- Committed and pushed CLAUDE.md and SESSION_LOG.md.
+- Made the GitHub repo private, released the Elastic IP, and put aws-resources.local.md (real IDs) in Git.
 
 Open questions / next:
-- Release the Elastic IP 3.24.112.135? It costs about $3.60 a month while the server is stopped. The user has not decided yet.
+- None. Server is stopped; start it with the command in README.md when needed (it gets a new public IP each start).

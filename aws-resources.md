@@ -2,7 +2,7 @@
 
 Everything created in AWS for this project, so it can all be torn down later.
 Every resource has the tag `Project=inventory-app`. Region: ap-southeast-2 (Sydney); Budgets live in us-east-1.
-`ACCOUNT_ID` and `YOUR_IP` are placeholders; `aws-resources.local.md` (not in Git) has the real values.
+`ACCOUNT_ID` and `YOUR_IP` are placeholders; `aws-resources.local.md` has the real values (the GitHub repo is private).
 
 Shared by both AWS branches:
 
@@ -18,7 +18,7 @@ This branch (`nondocker-aws`):
 |---|---|---|---|---|
 | EC2 server, t3.micro, Ubuntu 24.04, no Docker, stops itself after 30 min unused | `inventory-app-nondocker` / `i-0cee759a8f1619312` | $0.0132/h while running | EC2 → Instances | `aws ec2 terminate-instances --instance-ids i-0cee759a8f1619312` |
 | Its 8 GB gp3 disk (encrypted; deleted with the server) | `inventory-app-nondocker-disk` | $0.77/month, even when stopped | EC2 → Volumes | deleted with the server |
-| Elastic IP `3.24.112.135` | `inventory-app-nondocker-ip` / `eipalloc-08bb503e8e04969d7` | $0.005/h, even when the server is stopped | EC2 → Elastic IPs | `aws ec2 release-address --allocation-id eipalloc-08bb503e8e04969d7` (after the server is gone) |
+| Public IPv4 address (automatic, changes on every start; Elastic IP 3.24.112.135 released 2026-12-21) | none | $0.005/h while running only | EC2 → Instances | goes with the server |
 | SSM parameter (SecureString, standard tier, encrypted with the AWS-managed `aws/ssm` key): the database password | `/inventory-app/db-password` | Free | Systems Manager → Parameter Store | `aws ssm delete-parameter --name /inventory-app/db-password` |
 | IAM role + instance profile, attached to the server; inline policy `read-db-password`: read that one parameter only | `inventory-app-nondocker-ec2` | Free | IAM → Roles; EC2 → Instances → inventory-app-nondocker → Security tab | `aws ec2 disassociate-iam-instance-profile --association-id $(aws ec2 describe-iam-instance-profile-associations --filters Name=instance-id,Values=i-0cee759a8f1619312 --query 'IamInstanceProfileAssociations[0].AssociationId' --output text)`, then `aws iam remove-role-from-instance-profile --instance-profile-name inventory-app-nondocker-ec2 --role-name inventory-app-nondocker-ec2`, `aws iam delete-instance-profile --instance-profile-name inventory-app-nondocker-ec2`, `aws iam delete-role-policy --role-name inventory-app-nondocker-ec2 --policy-name read-db-password`, `aws iam delete-role --role-name inventory-app-nondocker-ec2` |
 | API Gateway HTTP API: HTTPS address, forwards everything to the server (routes `ANY /` and `ANY /{proxy+}`, stage `$default`, 20 requests/second limit) | `inventory-app-nondocker` / `u3hx3p2n05` | $1.29 per million requests (a few cents at most) | API Gateway → APIs | `aws apigatewayv2 delete-api --api-id u3hx3p2n05` |
