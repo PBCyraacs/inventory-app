@@ -1,0 +1,23 @@
+# The app as a system service on the AWS server: systemd starts it at boot and restarts it if it crashes.
+# Installed to /etc/systemd/system/ by aws/ec2-user-data.sh. On the laptop, systemd/*.service are used instead.
+
+[Unit]
+Description=Inventory app: the FastAPI API and the built React page
+# Start after the network and the database; stop if the database stops.
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/inventory-app
+# One server for both: FastAPI serves the built page from frontend/dist. No --reload: that is for editing code.
+ExecStart=/home/ubuntu/inventory-app/.venv/bin/uvicorn main:app --host 0.0.0.0 --port 80
+# Ports below 1024 normally need root. This gives the app only that one power, not full root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Restart=on-failure
+RestartSec=3
+
+[Install]
+# multi-user.target = "the server has finished starting up", so this starts at every boot.
+WantedBy=multi-user.target
