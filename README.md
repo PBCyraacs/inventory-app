@@ -14,6 +14,7 @@ _Last updated: 2026-12-22_
 - **psycopg**: connects Python to PostgreSQL, using plain SQL
 - **python-dotenv**: reads the database login from `.env`
 - **httpx**: sends requests to the outside APIs (`outside.py`)
+- **boto3**: the AWS SDK for Python; forces a CloudWatch alarm into ALARM for the test-alert buttons
 - **venv** (`.venv`) and **requirements.txt**: the project's own Python packages, with fixed versions
 - **requirements-dev.txt**: the packages above, plus the tools used only while developing
 - **Ruff**: checks the Python code
@@ -37,6 +38,7 @@ _Last updated: 2026-12-22_
 | `GET /weather` | Weather for the next 3 days |
 | `GET /holidays` | The next 2 holidays |
 | `GET /items/{id}/label` | QR code shelf label |
+| `POST /alerts/{cpu, memory, disk, status}` | Send a test alarm email (one a minute) |
 
 ### Outside APIs (free, no key)
 - **Open Food Facts**: product name and category from a barcode
@@ -51,7 +53,8 @@ _Last updated: 2026-12-22_
 - **Node.js** and **npm**: run Vite and install the packages
 - **oxlint**: checks the JavaScript code
 - **CSS** (`index.css`): light, dark and phone layouts
-- **Browser `<dialog>`**: pop-ups for the forms, labels and delete question
+- **Browser `<dialog>`**: pop-ups for the forms, labels, delete question and test alerts
+- **Test alerts** (`AlertTest.jsx`): a button per CloudWatch alarm that sends its real email
 - **Barcode scanner**: works as a keyboard, typing the number and pressing Enter
 
 ### Packaging and setup
@@ -85,7 +88,7 @@ In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-reso
 - **SNS topic** (`inventory-app-alerts`): emails the alarms, and when they are back to OK
 - **EventBridge rule** (`inventory-app-power`): when the server reaches running or stopped, emails a one-line message through the SNS topic and saves the event to CloudWatch Logs
 - **CloudWatch Logs** (log group `/aws/events/inventory-app-power`, kept 90 days): the history of every start and stop
-- The server's IAM role also has `cloudwatch-agent`: write to that log group, and send metrics to `CWAgent` only
+- The server's IAM role also has `cloudwatch-agent`: write to that log group, and send metrics to `CWAgent` only; and `test-alarms`: `SetAlarmState` on the four alarms only
 - **Idle auto-stop** (systemd timer `idle-stop` on the server): stops the server when the app has had no `/items` requests for 30 minutes
 - **Security group** (`inventory-app-web`): HTTP only from the VPC link below, SSH only from one IP address
 - **Public IP** (automatic, new on every start): for SSH and the server's own downloads; the app is not reachable on it

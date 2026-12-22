@@ -1,8 +1,12 @@
 import os
+import time
 from pathlib import Path
+from typing import Literal
 
+import boto3
 import httpx
 import psycopg
+from botocore.exceptions import BotoCoreError, ClientError
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Response
 from fastapi import Path as UrlPath
@@ -132,6 +136,36 @@ def holidays():
 def item_label(item_id: int):
     item = get_item(item_id)
     return Response(outside.make_qr(f"{item['name']} (ID {item['id']})"), media_type="image/png")
+
+
+# ---- Test the email alerts ----
+
+# The CloudWatch alarms in aws-resources.md. Forcing one into ALARM sends its real email through SNS;
+# a minute or so later CloudWatch checks the real numbers again and sends the "back to OK" email.
+ALARMS = {
+    "cpu": "inventory-app-cpu-high",
+    "memory": "inventory-app-memory-high",
+    "disk": "inventory-app-disk-high",
+    "status": "inventory-app-status-check-failed",
+}
+COOLDOWN = 60                      # seconds between tests, so the public page can't flood the inbox
+last_test = 0.0
+
+
+# TEST ALERT: POST /alerts/cpu   (or memory, disk, status)
+@app.post("/alerts/{name}")
+def test_alert(name: Literal["cpu", "memory", "disk", "status"]):
+    global last_test
+    wait = round(last_test + COOLDOWN - time.time())
+    if wait > 0:
+        raise HTTPException(status_code=429, detail=f"Wait {wait} seconds before the next test")
+    try:
+        boto3.client("cloudwatch", region_name="ap-southeast-2").set_alarm_state(
+            AlarmName=ALARMS[name], StateValue="ALARM", StateReason="Test from the inventory page")
+    except (BotoCoreError, ClientError) as error:
+        raise HTTPException(status_code=502, detail=f"CloudWatch refused: {error}")
+    last_test = time.time()
+    return {"alarm": ALARMS[name], "state": "ALARM"}
 
 
 # The web page, once it has been built (as it is in the Docker image). While developing, Vite

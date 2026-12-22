@@ -13,6 +13,7 @@ export default defineConfig({
       '/barcode': 'http://127.0.0.1:8000',
       '/weather': 'http://127.0.0.1:8000',
       '/holidays': 'http://127.0.0.1:8000',
+      '/alerts': 'http://127.0.0.1:8000',
     },
   },
 })

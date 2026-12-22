@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import AlertTest from './AlertTest.jsx'
 import ItemForm from './ItemForm.jsx'
 import ItemTable from './ItemTable.jsx'
 import Modal from './Modal.jsx'
@@ -139,9 +140,12 @@ function App() {
             </p>
           )}
         </div>
-        <button className="primary" disabled={!items} onClick={() => setPopup({ kind: 'form', item: null })}>
-          Add product
-        </button>
+        <div className="header-buttons">
+          <button onClick={() => setPopup({ kind: 'alerts' })}>Test alerts</button>
+          <button className="primary" disabled={!items} onClick={() => setPopup({ kind: 'form', item: null })}>
+            Add product
+          </button>
+        </div>
       </header>
 
       {error && (
@@ -192,6 +196,11 @@ function App() {
       {popup?.kind === 'label' && (
         <Modal title="Shelf label" onClose={() => setPopup(null)}>
           <ShelfLabel item={popup.item} onClose={() => setPopup(null)} />
+        </Modal>
+      )}
+      {popup?.kind === 'alerts' && (
+        <Modal title="Test email alerts" onClose={() => setPopup(null)}>
+          <AlertTest onClose={() => setPopup(null)} />
         </Modal>
       )}
       {popup?.kind === 'delete' && (

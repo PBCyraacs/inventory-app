@@ -24,5 +24,9 @@ Done 2026-12-22:
 - Confirmed the alerts email subscription is confirmed. User chose the HIGH help level.
 - Added EventBridge rule `inventory-app-power`: emails when the server reaches running/stopped, and keeps the history in log group `/aws/events/inventory-app-power` (90 days). Tested: started and stopped the server; both events logged, 2 emails delivered by SNS, 0 failures; the app answered on HTTPS and the server got an automatic public IP. Committed and pushed.
 
+- Started the server (running; public IP 16.178.224.171 this time).
+- Added the "Test alerts" button: `POST /alerts/{cpu,memory,disk,status}` in main.py (boto3 SetAlarmState, 60 s cooldown), `frontend/src/AlertTest.jsx`, IAM policy `test-alarms`. Deployed by copying files over SSH and tested (CPU alarm email sent, back to OK in 23 s). Committed and pushed.
+
 Open questions / next:
-- Server is stopped; it gets a new public IP each start.
+- The GitHub repo is private, so `git pull` on the server (and the `git clone` in `aws/ec2-user-data.sh`) no longer works. Adding a read-only deploy key was blocked; the user has to allow it or pick another way. Until then, deploy by copying files over SSH; the server's Git checkout has these changes as uncommitted edits.
+- Server is RUNNING (stops itself after 30 min with no /items requests).
