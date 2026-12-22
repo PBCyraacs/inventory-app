@@ -31,4 +31,4 @@ Done 2026-12-22:
 Open questions / next:
 - Bedrock playground activity ($20): the account has 0 Bedrock allowance for every model in Sydney (ThrottlingException). Wait for AWS to raise it, or ask AWS Support; Nova in-Region quotas can't be raised.
 - The GitHub repo is private, so `git pull` on the server (and the `git clone` in `aws/ec2-user-data.sh`) no longer works. Adding a read-only deploy key was blocked; the user has to allow it or pick another way. Until then, deploy by copying files over SSH; the server's Git checkout has these changes as uncommitted edits.
-- Server is RUNNING (public IP 16.178.148.97 this time; stops itself after 30 min idle).
+- Server is stopped (2026-12-22).
