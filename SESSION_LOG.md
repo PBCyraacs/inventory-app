@@ -1,6 +1,6 @@
 # Session log
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
 
 Branch `nondocker-aws`, AWS region ap-southeast-2 (Sydney). Every AWS resource is listed in `aws-resources.md`.
 
@@ -20,5 +20,9 @@ Done 2026-12-21:
 - Made the GitHub repo private, released the Elastic IP, and put aws-resources.local.md (real IDs) in Git.
 - Made the Docker Hub image pbcyraacs/inventory-app private (README updated).
 
+Done 2026-12-22:
+- Confirmed the alerts email subscription is confirmed. User chose the HIGH help level.
+- Added EventBridge rule `inventory-app-power`: emails when the server reaches running/stopped, and keeps the history in log group `/aws/events/inventory-app-power` (90 days). Tested: started and stopped the server; both events logged, 2 emails delivered by SNS, 0 failures; the app answered on HTTPS and the server got an automatic public IP. Committed and pushed.
+
 Open questions / next:
-- None. Server is stopped; start it with the command in README.md when needed (it gets a new public IP each start).
+- Server is stopped; it gets a new public IP each start.

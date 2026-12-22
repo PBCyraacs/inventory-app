@@ -2,7 +2,7 @@
 
 A web app for tracking supermarket stock: a React page, a FastAPI backend and a PostgreSQL database.
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
 
 ## Technical components
 
@@ -83,6 +83,8 @@ In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-reso
 - **CloudWatch metrics**: `CPUUtilization` and `StatusCheckFailed` (sent by EC2), `mem_used_percent` and `disk_used_percent` (sent by the agent, namespace `CWAgent`)
 - **CloudWatch alarms**: `inventory-app-cpu-high` (over 80% for 10 min), `inventory-app-memory-high` (over 90% for 10 min), `inventory-app-disk-high` (over 80% full), `inventory-app-status-check-failed` (AWS health check failing for 2 min); no data, such as after an idle stop, counts as OK
 - **SNS topic** (`inventory-app-alerts`): emails the alarms, and when they are back to OK
+- **EventBridge rule** (`inventory-app-power`): when the server reaches running or stopped, emails a one-line message through the SNS topic and saves the event to CloudWatch Logs
+- **CloudWatch Logs** (log group `/aws/events/inventory-app-power`, kept 90 days): the history of every start and stop
 - The server's IAM role also has `cloudwatch-agent`: write to that log group, and send metrics to `CWAgent` only
 - **Idle auto-stop** (systemd timer `idle-stop` on the server): stops the server when the app has had no `/items` requests for 30 minutes
 - **Security group** (`inventory-app-web`): HTTP only from the VPC link below, SSH only from one IP address
@@ -184,6 +186,7 @@ aws logs tail /inventory-app/app --region ap-southeast-2 --follow               
 aws logs tail /inventory-app/app --region ap-southeast-2 --since 1h --filter-pattern '" 500 "'   # errors in the last hour
 aws cloudwatch describe-alarms --region ap-southeast-2 --alarm-name-prefix inventory-app --query 'MetricAlarms[].[AlarmName,StateValue]' --output table
 aws cloudwatch set-alarm-state --region ap-southeast-2 --alarm-name inventory-app-cpu-high --state-value ALARM --state-reason "testing the email"   # send a test alert
+aws logs tail /aws/events/inventory-app-power --region ap-southeast-2 --since 30d --format short   # when the server started and stopped
 ```
 
 On the server: `systemctl status amazon-cloudwatch-agent` (is it running?), `sudo tail -f /var/log/inventory-app.log` (what it sends).
