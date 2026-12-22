@@ -107,6 +107,15 @@ input, select {
 /* ---- Search, category, sort ---- */
 .toolbar { display: flex; gap: 12px; padding: 16px; }
 .search { flex: 1; min-width: 0; }
+.recipe { margin: -8px 16px 12px; color: var(--text-soft); font-size: 15px; }
+.recipe > .quiet { padding: 0; color: var(--link); }
+.recipe > .quiet:hover { background: none; text-decoration: underline; }
+.recipe p { margin: 4px 0; }
+.recipe h3 { margin: 8px 0 4px; color: var(--text); font-size: 16px; }
+.recipe ul { margin: 0; padding: 0; list-style: none; }
+.recipe li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 6px 0; border-top: 1px solid var(--line); }
+.recipe strong { color: var(--text); font-weight: 600; }
+.not-stocked { color: var(--out); }
 .showing { display: flex; align-items: center; gap: 8px; margin: -8px 16px 8px; color: var(--text-soft); font-size: 15px; }
 
 /* ---- Table ---- */

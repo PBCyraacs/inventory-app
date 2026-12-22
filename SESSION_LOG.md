@@ -26,7 +26,9 @@ Done 2026-12-22:
 
 - Started the server (running; public IP 16.178.224.171 this time).
 - Added the "Test alerts" button: `POST /alerts/{cpu,memory,disk,status}` in main.py (boto3 SetAlarmState, 60 s cooldown), `frontend/src/AlertTest.jsx`, IAM policy `test-alarms`. Deployed by copying files over SSH and tested (CPU alarm email sent, back to OK in 23 s). Committed and pushed.
+- Credits: $159.53 left (expire 2027-06-14). For the $20 Lambda and $20 Bedrock activities: Bedrock can't be called from code here (in-Region Nova quotas are 0 and can't be raised; Claude needs cross-Region profiles, which aren't allowed), so the Lambda function `inventory-app-recipe` (public function URL) looks dishes up on TheMealDB. The page's search box now shows "Ingredients for <dish>" and which products are stocked (`Recipe.jsx`). Lambda activity: COMPLETED, credits now $179.53. Deployed to the server by copying files. Committed and pushed.
 
 Open questions / next:
+- Bedrock playground activity ($20): the account has 0 Bedrock allowance for every model in Sydney (ThrottlingException). Wait for AWS to raise it, or ask AWS Support; Nova in-Region quotas can't be raised.
 - The GitHub repo is private, so `git pull` on the server (and the `git clone` in `aws/ec2-user-data.sh`) no longer works. Adding a read-only deploy key was blocked; the user has to allow it or pick another way. Until then, deploy by copying files over SSH; the server's Git checkout has these changes as uncommitted edits.
-- Server is RUNNING (stops itself after 30 min with no /items requests).
+- Server is RUNNING (public IP 16.178.148.97 this time; stops itself after 30 min idle).

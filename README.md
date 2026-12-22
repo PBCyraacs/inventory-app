@@ -45,6 +45,7 @@ _Last updated: 2026-12-22_
 - **Open-Meteo**: weather forecast
 - **Google's India holidays calendar** (iCal file): upcoming holidays
 - **goqr.me**: QR code images
+- **TheMealDB**: a dish's ingredients (called by the Lambda function below)
 
 ### Frontend
 - **React**: the page, in components under `frontend/src/`
@@ -55,6 +56,7 @@ _Last updated: 2026-12-22_
 - **CSS** (`index.css`): light, dark and phone layouts
 - **Browser `<dialog>`**: pop-ups for the forms, labels, delete question and test alerts
 - **Test alerts** (`AlertTest.jsx`): a button per CloudWatch alarm that sends its real email
+- **Dish ingredients** (`Recipe.jsx`): type a dish in the search box, such as chocolate cake, to list its ingredients and which products are in stock
 - **Barcode scanner**: works as a keyboard, typing the number and pressing Enter
 
 ### Packaging and setup
@@ -95,6 +97,9 @@ In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-reso
 - **API Gateway HTTP API** (`inventory-app-nondocker`): HTTPS address https://u3hx3p2n05.execute-api.ap-southeast-2.amazonaws.com with AWS's certificate, passing every request on to the server over HTTP inside AWS's private network; limited to 20 requests a second
 - **API Gateway VPC link** (`inventory-app-nondocker`, security group `inventory-app-nondocker-vpclink`): API Gateway's way into the private network to reach the server
 - **Cloud Map** (namespace `inventory-app`, service `nondocker-app`): tells the VPC link the server's private address, `172.31.37.199:80`
+- **AWS Lambda** (`inventory-app-recipe`, Python 3.13, `lambda/recipe.py`): looks up a dish's ingredients; called straight from the page
+- **Lambda function URL** (public, CORS allows only the app's addresses): https://gmxtzctaesiheszoryd2jblzk40xhdxz.lambda-url.ap-southeast-2.on.aws/?dish=chocolate%20cake
+- **IAM role** (`inventory-app-recipe-lambda`): lets the function write its own logs (log group `/aws/lambda/inventory-app-recipe`, kept 7 days) and nothing else
 - **Key pair** (`inventory-app`): SSH login; the private key is `~/.ssh/inventory-app.pem`, outside the project
 - **aws-resources.md**: the list of everything created in AWS, tagged `Project=inventory-app`, and how to delete each one
 

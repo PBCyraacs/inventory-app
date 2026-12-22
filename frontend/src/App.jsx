@@ -3,6 +3,7 @@ import AlertTest from './AlertTest.jsx'
 import ItemForm from './ItemForm.jsx'
 import ItemTable from './ItemTable.jsx'
 import Modal from './Modal.jsx'
+import Recipe from './Recipe.jsx'
 import ShelfLabel from './ShelfLabel.jsx'
 import StockTiles from './StockTiles.jsx'
 import Toolbar from './Toolbar.jsx'
@@ -162,6 +163,7 @@ function App() {
           <Upcoming categories={categories} onCategory={(category) => changeView({ ...START_VIEW, category })} />
           <section className="card">
             <Toolbar view={view} categories={categories} onChange={changeView} />
+            {search.length >= 3 && <Recipe key={search} dish={view.search.trim()} items={all} />}
             {filtered && shown.length > 0 && (
               <p className="showing">
                 Showing {shown.length} of {items.length} products
