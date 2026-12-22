@@ -28,6 +28,8 @@ Done 2026-12-22:
 - Added the "Test alerts" button: `POST /alerts/{cpu,memory,disk,status}` in main.py (boto3 SetAlarmState, 60 s cooldown), `frontend/src/AlertTest.jsx`, IAM policy `test-alarms`. Deployed by copying files over SSH and tested (CPU alarm email sent, back to OK in 23 s). Committed and pushed.
 - Credits: $159.53 left (expire 2027-06-14). For the $20 Lambda and $20 Bedrock activities: Bedrock can't be called from code here (in-Region Nova quotas are 0 and can't be raised; Claude needs cross-Region profiles, which aren't allowed), so the Lambda function `inventory-app-recipe` (public function URL) looks dishes up on TheMealDB. The page's search box now shows "Ingredients for <dish>" and which products are stocked (`Recipe.jsx`). Lambda activity: COMPLETED, credits now $179.53. Deployed to the server by copying files. Committed and pushed.
 
+- Published a public showcase copy: https://github.com/PBCyraacs/inventory-app-aws (one fresh commit of nondocker-aws, author = GitHub noreply email; left out aws-resources.local.md, SESSION_LOG.md, CLAUDE.md; live app and Lambda URLs shown, at the user's choice). It does not update by itself: re-copy and re-scan when sharing a newer version. This private repo stays private.
+
 Open questions / next:
 - Bedrock playground activity: COMPLETED despite the ThrottlingException; credits now $199.53. Activities left: Amplify and DynamoDB ($20 each).
 - Created DynamoDB table `inventory-app-recipes` (key `dish`, on-demand) with one test item; DynamoDB activity COMPLETED (credit expected: $219.53). Not used by code yet; could become the Lambda's recipe cache. Only the Amplify activity is left.
