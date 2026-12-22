@@ -100,6 +100,7 @@ In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-reso
 - **AWS Lambda** (`inventory-app-recipe`, Python 3.13, `lambda/recipe.py`): looks up a dish's ingredients; called straight from the page
 - **Lambda function URL** (public, CORS allows only the app's addresses): https://gmxtzctaesiheszoryd2jblzk40xhdxz.lambda-url.ap-southeast-2.on.aws/?dish=chocolate%20cake
 - **IAM role** (`inventory-app-recipe-lambda`): lets the function write its own logs (log group `/aws/lambda/inventory-app-recipe`, kept 7 days) and nothing else
+- **DynamoDB table** (`inventory-app-recipes`, key `dish`, on-demand): made for saving recipe lookups; not used by the code yet (holds one test item)
 - **Key pair** (`inventory-app`): SSH login; the private key is `~/.ssh/inventory-app.pem`, outside the project
 - **aws-resources.md**: the list of everything created in AWS, tagged `Project=inventory-app`, and how to delete each one
 
