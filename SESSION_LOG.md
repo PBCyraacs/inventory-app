@@ -30,7 +30,10 @@ Done 2026-12-22:
 
 - Published a public showcase copy: https://github.com/PBCyraacs/inventory-app-aws (one fresh commit of nondocker-aws, author = GitHub noreply email; left out aws-resources.local.md, SESSION_LOG.md, CLAUDE.md; live app and Lambda URLs shown, at the user's choice). It does not update by itself: re-copy and re-scan when sharing a newer version. This private repo stays private.
 
+- Amplify activity: created Amplify Gen 3 app `inventory-app`; page copy live at https://preview-g5xf--inventory-app-pm73kd.amplify.app (prebuilt, `VITE_API_URL` = API Gateway). Added `frontend/src/api.js`, CORS on API Gateway + Lambda URL, and FastAPI `CORSMiddleware` (API Gateway's ANY route sends the browser preflight to FastAPI). Deployed backend + page to the server by copying. Amplify and DynamoDB activities COMPLETED; credits still $199.53, expect $239.53. All 7 activities done. Committed and pushed.
+
 Open questions / next:
+- Amplify made two roles with PowerUserAccess; a static prebuilt page doesn't use them. Could narrow them with `aws amplifygen3 env edit --role-arn`.
 - Bedrock playground activity: COMPLETED despite the ThrottlingException; credits now $199.53. Activities left: Amplify and DynamoDB ($20 each).
 - Created DynamoDB table `inventory-app-recipes` (key `dish`, on-demand) with one test item; DynamoDB activity COMPLETED (credit expected: $219.53). Not used by code yet; could become the Lambda's recipe cache. Only the Amplify activity is left.
 - The GitHub repo is private, so `git pull` on the server (and the `git clone` in `aws/ec2-user-data.sh`) no longer works. Adding a read-only deploy key was blocked; the user has to allow it or pick another way. Until then, deploy by copying files over SSH; the server's Git checkout has these changes as uncommitted edits.

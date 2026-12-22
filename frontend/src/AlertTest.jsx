@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { API } from './api.js'
 
 const ALERTS = [
   ['cpu', 'CPU high'],
@@ -17,7 +18,7 @@ function AlertTest({ onClose }) {
     setBusy(true)
     setStatus('Sending…')
     try {
-      const response = await fetch('/alerts/' + name, { method: 'POST' })   // POST /alerts/cpu
+      const response = await fetch(API + '/alerts/' + name, { method: 'POST' })   // POST /alerts/cpu
       const body = await response.json()
       setStatus(response.ok ? label + ' alarm sent. Check your email in a minute; an "OK" email follows.' : body.detail)
     } catch {

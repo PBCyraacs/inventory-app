@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { API } from './api.js'
 
 // Type or scan a barcode. The form keeps the barcode (value/onChange), so it is saved with the item.
 // If we already stock it, onExisting is called with that item. If not, Open Food Facts is asked,
@@ -15,7 +16,7 @@ function BarcodeLookup({ value, onChange, onFound, onExisting }) {
     setNote('Looking…')
     try {
       // 1. Do we already have it?  GET /items?barcode=8901058000290 gives [] or [item]
-      const ours = await fetch('/items?barcode=' + code)
+      const ours = await fetch(API + '/items?barcode=' + code)
       if (!ours.ok) throw new Error()
       const [existing] = await ours.json()
       if (existing) {
@@ -24,7 +25,7 @@ function BarcodeLookup({ value, onChange, onFound, onExisting }) {
         return
       }
       // 2. If not, ask Open Food Facts what it is.  GET /barcode/8901058000290
-      const response = await fetch('/barcode/' + code)
+      const response = await fetch(API + '/barcode/' + code)
       if (response.status === 404) {
         setNote('This barcode isn’t known. Type the details below.')
       } else if (!response.ok) {

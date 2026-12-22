@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { API } from './api.js'
 
 const HOT = 34              // °C
 const RAINY = 10            // mm in a day
@@ -18,7 +19,7 @@ function categoryFor(holidayName) {
 // Ask our API for one extra. If it fails, return null, and that part is simply not shown.
 async function fetchExtra(path) {
   try {
-    const response = await fetch(path)
+    const response = await fetch(API + path)
     return response.ok ? await response.json() : null
   } catch {
     return null

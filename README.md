@@ -56,6 +56,7 @@ _Last updated: 2026-12-22_
 - **CSS** (`index.css`): light, dark and phone layouts
 - **Browser `<dialog>`**: pop-ups for the forms, labels, delete question and test alerts
 - **Test alerts** (`AlertTest.jsx`): a button per CloudWatch alarm that sends its real email
+- **api.js**: where the API is (`VITE_API_URL`); empty for the server and the laptop, the API Gateway address for the Amplify copy
 - **Dish ingredients** (`Recipe.jsx`): type a dish in the search box, such as chocolate cake, to list its ingredients and which products are in stock
 - **Barcode scanner**: works as a keyboard, typing the number and pressing Enter
 
@@ -100,6 +101,8 @@ In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-reso
 - **AWS Lambda** (`inventory-app-recipe`, Python 3.13, `lambda/recipe.py`): looks up a dish's ingredients; called straight from the page
 - **Lambda function URL** (public, CORS allows only the app's addresses): https://gmxtzctaesiheszoryd2jblzk40xhdxz.lambda-url.ap-southeast-2.on.aws/?dish=chocolate%20cake
 - **IAM role** (`inventory-app-recipe-lambda`): lets the function write its own logs (log group `/aws/lambda/inventory-app-recipe`, kept 7 days) and nothing else
+- **AWS Amplify Gen 3** (app `inventory-app`, `frontend/amplify.jsonc`): hosts a second copy of the page at https://preview-g5xf--inventory-app-pm73kd.amplify.app, built with `VITE_API_URL` and uploaded prebuilt; it calls the API Gateway address
+- **CORS**: API Gateway (and FastAPI's `CORSMiddleware`, for the browser's preflight check) allow the Amplify address; the Lambda function URL allows the app's addresses
 - **DynamoDB table** (`inventory-app-recipes`, key `dish`, on-demand): made for saving recipe lookups; not used by the code yet (holds one test item)
 - **Key pair** (`inventory-app`): SSH login; the private key is `~/.ssh/inventory-app.pem`, outside the project
 - **aws-resources.md**: the list of everything created in AWS, tagged `Project=inventory-app`, and how to delete each one
@@ -199,6 +202,13 @@ aws logs tail /aws/events/inventory-app-power --region ap-southeast-2 --since 30
 ```
 
 On the server: `systemctl status amazon-cloudwatch-agent` (is it running?), `sudo tail -f /var/log/inventory-app.log` (what it sends).
+
+Publish the page to Amplify (from `frontend/`):
+
+```bash
+VITE_API_URL=https://u3hx3p2n05.execute-api.ap-southeast-2.amazonaws.com npx vite build --outDir dist-amplify --emptyOutDir
+aws amplifygen3 deploy --prebuilt dist-amplify --region ap-southeast-2     # to the preview environment
+```
 
 Update the SSH rule when your laptop's IP changes:
 

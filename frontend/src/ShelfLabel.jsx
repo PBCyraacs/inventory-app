@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { API } from './api.js'
 
 // A label to print and stick on the shelf. The QR code holds the product's name and ID.
 function ShelfLabel({ item, onClose }) {
@@ -9,7 +10,7 @@ function ShelfLabel({ item, onClose }) {
       <div className="label">
         {status === 'failed'
           ? <p>The QR code couldn’t be loaded. Check your internet connection.</p>
-          : <img src={'/items/' + item.id + '/label'} alt={'QR code for ' + item.name}
+          : <img src={API + '/items/' + item.id + '/label'} alt={'QR code for ' + item.name}
               onLoad={() => setStatus('ready')} onError={() => setStatus('failed')} />}
         <strong>{item.name}</strong>
         <span className="label-price">₹{Number(item.price).toFixed(2)}</span>

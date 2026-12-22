@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { API } from './api.js'
 import AlreadyStocked from './AlreadyStocked.jsx'
 import BarcodeLookup from './BarcodeLookup.jsx'
 
@@ -29,7 +30,7 @@ function ItemForm({ item, categories, onSaved, onAddStock, onCancel }) {
     setSaving(true)
     setError(null)
     try {
-      const response = await fetch(item ? '/items/' + item.id : '/items', {
+      const response = await fetch(API + (item ? '/items/' + item.id : '/items'), {
         method: item ? 'PUT' : 'POST',          // PUT /items/5  or  POST /items
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

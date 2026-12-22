@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import AlertTest from './AlertTest.jsx'
+import { API } from './api.js'
 import ItemForm from './ItemForm.jsx'
 import ItemTable from './ItemTable.jsx'
 import Modal from './Modal.jsx'
@@ -15,7 +16,7 @@ const START_VIEW = { level: 'all', search: '', category: '', sort: 'lowest' }
 
 // Talk to the API: send a request, and turn a bad answer into an error.
 async function api(path, options) {
-  const response = await fetch(path, options)
+  const response = await fetch(API + path, options)
   if (!response.ok) throw new Error('the API answered with status ' + response.status)
   return response.json()
 }

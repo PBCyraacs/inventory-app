@@ -10,6 +10,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Response
 from fastapi import Path as UrlPath
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
@@ -22,6 +23,15 @@ load_dotenv()
 DATABASE_URL = os.environ["DATABASE_URL"]  # KeyError here? Copy .env.example to .env
 
 app = FastAPI(title="Supermarket Inventory")
+
+# The copy of the page hosted on AWS Amplify lives on another address, so the browser asks first
+# ("may this site PUT to /items/5?"). This answers yes for that one site only.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://preview-g5xf--inventory-app-pm73kd.amplify.app"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["content-type"],
+)
 
 
 def get_db():
