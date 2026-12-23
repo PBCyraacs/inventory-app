@@ -2,7 +2,7 @@
 
 A web app for tracking supermarket stock: a React page, a FastAPI backend and a PostgreSQL database.
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-23_
 
 ## Technical components
 
@@ -27,6 +27,7 @@ _Last updated: 2026-12-21_
 ### API endpoints
 | Endpoint | Does |
 |---|---|
+| `GET /health` | Is the API up, and can it reach the database? (200 or 503) |
 | `GET /items` | List all items |
 | `GET /items?barcode=…` | Find an item by its barcode |
 | `GET /items/{id}` | Get one item |
@@ -55,11 +56,14 @@ _Last updated: 2026-12-21_
 - **Barcode scanner**: works as a keyboard, typing the number and pressing Enter
 
 ### Packaging and setup
-- **Docker**: packages the app and database into one image (`Dockerfile`, `start.sh`, `.dockerignore`)
-- **Docker Hub**: hosts the image, `pbcyraacs/inventory-app`
+- **Docker**: builds two images from one `Dockerfile` (with `.dockerignore`): `web` (Nginx and the built page) and `app` (the API), with no database or passwords inside
+- **Docker Compose** (`docker-compose.yml`): runs three containers, `web`, `app` and `db` (the official `postgres:16` image), with a `db-data` volume for the items; only `web` has an open port
+- **Nginx** (`nginx/nginx.conf`): serves the built page and passes API requests to `app` (reverse proxy)
+- **Healthchecks**: `db` (`pg_isready`), `app` (`/health`) and `web` (the page); with `depends_on`, the containers start in the order `db`, `app`, `web`
+- **Docker Hub**: hosted the old all-in-one image, `pbcyraacs/inventory-app`; no longer updated
 - **install.sh**: one-step setup on Ubuntu
-- **ShellCheck**: checks the shell scripts (`install.sh`, `start.sh`, `autostart.sh`)
-- **.env** / **.env.example**: database login, kept out of Git
+- **ShellCheck**: checks the shell scripts (`install.sh`, `autostart.sh`)
+- **.env** / **.env.example**: database logins (`DATABASE_URL` for this laptop, `POSTGRES_*` for the Compose database), kept out of Git
 - **systemd** (`systemd/*.service`, `autostart.sh`): starts one copy of the API and page when the first Ubuntu terminal opens, and stops them about 10 seconds after the last one closes; this laptop only, not in the Docker image
 
 ### Tools
@@ -96,20 +100,18 @@ journalctl --user -u inventory-api -f                     # watch its logs
 systemctl --user disable --now inventory-api inventory-web  # stop, and stop starting by itself
 ```
 
-Docker:
+Docker (first time: `sudo apt-get install -y docker-compose-v2`, and add the `POSTGRES_*` lines from `.env.example` to `.env`):
 
 ```bash
-docker build -t pbcyraacs/inventory-app . && docker push pbcyraacs/inventory-app
-docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data pbcyraacs/inventory-app
+docker compose up -d --build        # build the images and start the three containers: http://localhost:8080
+docker compose ps                   # are they running and healthy?
+docker compose logs -f app          # watch the API's logs (or: web, db)
+docker compose down                 # stop and remove the containers; the items stay in the volume
+docker compose down -v              # also delete the volume: the next start makes a fresh database from schema.sql and seed.sql
+docker compose exec db psql -U inventory -d inventory     # open the database
+curl localhost:8080/health          # can the API reach the database?
 ```
 
-Update Docker on another computer:
+Run on another computer: copy the project folder, copy `.env.example` to `.env` and set `POSTGRES_PASSWORD`, then run `docker compose up -d --build`.
 
-```bash
-docker pull pbcyraacs/inventory-app
-docker rm -f inventory
-docker volume rm inventory-data     # only if starting fresh: deletes the items stored there
-docker run -d --name inventory --restart unless-stopped -p 127.0.0.1:8000:8000 -v inventory-data:/var/lib/postgresql/data pbcyraacs/inventory-app
-```
-
-An existing `inventory-data` volume keeps its old items and table. The sample data and table changes only apply to a new, empty volume.
+The `db-data` volume keeps its items and table. `schema.sql` and `seed.sql` only run on a new, empty volume.

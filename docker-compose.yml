@@ -1,0 +1,70 @@
+# Runs the app as three containers: "web" (Nginx and the page), "app" (the API) and "db" (Postgres).
+# They start in the order db, app, web: each waits until the one before it is healthy.
+# The database login comes from .env, which is never uploaded to GitHub.
+# Start:  docker compose up -d --build     Stop:  docker compose down
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data            # the items live here, and survive restarts
+      # Postgres runs these by itself, in order, but only when the volume is brand new.
+      - ./schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/2-seed.sql:ro
+    healthcheck:                                    # "ready" only once Postgres accepts logins
+      # -h 127.0.0.1: the short-lived server that runs schema.sql and seed.sql does not listen there,
+      # so this waits for the real one.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      retries: 30
+    # No "ports": the database can only be reached by the app container, not from outside.
+
+  app:
+    build:
+      context: .
+      target: app
+    image: inventory-app
+    restart: unless-stopped
+    environment:
+      # "db" is the database container's name; Docker's own network turns it into its address.
+      DATABASE_URL: "host=db dbname=${POSTGRES_DB} user=${POSTGRES_USER} password=${POSTGRES_PASSWORD}"
+    healthcheck:                                    # healthy = the API answers and can reach the database
+      # The image has no curl, so Python asks. An error answer (503) makes the command fail.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3                                    # 3 failures in a row = unhealthy
+      start_period: 30s                             # while starting: failures don't count...
+      start_interval: 1s                            # ...and it is checked every second
+    depends_on:
+      db:
+        condition: service_healthy                  # wait for the database before starting
+    # No "ports": requests come in through the web container only.
+
+  web:
+    build:
+      context: .
+      target: web
+    image: inventory-web
+    restart: unless-stopped
+    ports:
+      # APP_PORT in .env: unset = http://localhost:8080 on this computer only.
+      - "${APP_PORT:-127.0.0.1:8080}:80"
+    healthcheck:                                    # healthy = Nginx gives out the page
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      app:
+        condition: service_healthy                  # wait for the API before starting
+
+volumes:
+  db-data:

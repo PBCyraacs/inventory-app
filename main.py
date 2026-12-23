@@ -1,5 +1,4 @@
 import os
-from pathlib import Path
 
 import httpx
 import psycopg
@@ -7,7 +6,6 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Response
 from fastapi import Path as UrlPath
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -42,6 +40,17 @@ class ItemIn(BaseModel):
 @app.exception_handler(psycopg.errors.UniqueViolation)
 def barcode_taken(request, error):
     return JSONResponse(status_code=409, content={"detail": "Another product already has this barcode"})
+
+
+# HEALTH: GET /health   (Docker asks this every 10 seconds: is the API up, and can it reach the database?)
+@app.get("/health")
+def health():
+    try:
+        with psycopg.connect(DATABASE_URL, connect_timeout=3) as conn:
+            conn.execute("SELECT 1")
+    except psycopg.OperationalError:
+        raise HTTPException(status_code=503, detail="Database not reachable")
+    return {"status": "ok"}
 
 
 # READ (all items): GET /items
@@ -132,9 +141,3 @@ def holidays():
 def item_label(item_id: int):
     item = get_item(item_id)
     return Response(outside.make_qr(f"{item['name']} (ID {item['id']})"), media_type="image/png")
-
-
-# The web page, once it has been built (as it is in the Docker image). While developing, Vite
-# serves the page instead. This comes last, so /items is matched first.
-if Path("frontend/dist").is_dir():
-    app.mount("/", StaticFiles(directory="frontend/dist", html=True))
