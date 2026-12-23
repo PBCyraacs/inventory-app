@@ -1,12 +1,13 @@
 # Session log
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-23_
 
 Branch `nondocker-aws`, AWS region ap-southeast-2 (Sydney). Every AWS resource is listed in `aws-resources.md`.
 
 Current state:
-- The EC2 server `inventory-app-nondocker` (i-0cee759a8f1619312) is **stopped**, with its data kept. Start it with the command in `README.md`.
-- The app is reachable only at https://u3hx3p2n05.execute-api.ap-southeast-2.amazonaws.com: API Gateway, then VPC link `pojz94`, then Cloud Map, then the server's private address 172.31.37.199:80. Port 80 is closed to the public. SSH is allowed only from the laptop's IP.
+- The EC2 server `inventory-app-nondocker` (i-0cee759a8f1619312) was started 2026-12-23 for testing and stops itself after 30 unused minutes, with its data kept. Start it with the command in `README.md`.
+- Main address: https://d3j4wkn14b38yy.cloudfront.net (CloudFront), which passes requests to API Gateway.
+- API Gateway address: https://u3hx3p2n05.execute-api.ap-southeast-2.amazonaws.com: API Gateway, then VPC link `pojz94`, then Cloud Map, then the server's private address 172.31.37.199:80. Port 80 is closed to the public. SSH is allowed only from the laptop's IP.
 - The Docker server is deleted (2026-12-21).
 
 Done 2026-12-21:
@@ -32,9 +33,13 @@ Done 2026-12-22:
 
 - Amplify activity: created Amplify Gen 3 app `inventory-app`; page copy live at https://preview-g5xf--inventory-app-pm73kd.amplify.app (prebuilt, `VITE_API_URL` = API Gateway). Added `frontend/src/api.js`, CORS on API Gateway + Lambda URL, and FastAPI `CORSMiddleware` (API Gateway's ANY route sends the browser preflight to FastAPI). Deployed backend + page to the server by copying. Amplify and DynamoDB activities COMPLETED; credits still $199.53, expect $239.53. All 7 activities done. Committed and pushed.
 
+Done 2026-12-23:
+- On the `docker` branch (laptop only): Nginx and healthchecks; committed and pushed there.
+- CloudFront (account now verified): distribution `E1MRI7NYAEAQ4R` in front of API Gateway; address added to the recipe Lambda's CORS. Tested: page, API, add/edit/delete, caching, HTTP redirect. Docs updated, committed and pushed.
+- Not added: CloudFront access logs, WAF (WAF costs money).
+
 Open questions / next:
 - Amplify made two roles with PowerUserAccess; a static prebuilt page doesn't use them. Could narrow them with `aws amplifygen3 env edit --role-arn`.
 - Bedrock playground activity: COMPLETED despite the ThrottlingException; credits now $199.53. Activities left: Amplify and DynamoDB ($20 each).
 - Created DynamoDB table `inventory-app-recipes` (key `dish`, on-demand) with one test item; DynamoDB activity COMPLETED (credit expected: $219.53). Not used by code yet; could become the Lambda's recipe cache. Only the Amplify activity is left.
 - The GitHub repo is private, so `git pull` on the server (and the `git clone` in `aws/ec2-user-data.sh`) no longer works. Adding a read-only deploy key was blocked; the user has to allow it or pick another way. Until then, deploy by copying files over SSH; the server's Git checkout has these changes as uncommitted edits.
-- Server is stopped (2026-12-22).
