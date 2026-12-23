@@ -5,7 +5,7 @@ _Last updated: 2026-12-23_
 Branch `nondocker-aws`, AWS region ap-southeast-2 (Sydney). Every AWS resource is listed in `aws-resources.md`.
 
 Current state:
-- The EC2 server `inventory-app-nondocker` (i-0cee759a8f1619312) was started 2026-12-23 for testing and stops itself after 30 unused minutes, with its data kept. Start it with the command in `README.md`.
+- The EC2 server `inventory-app-nondocker` (i-0cee759a8f1619312) is **stopped**, with its data kept; when started, it stops itself after 30 unused minutes. Start it with the command in `README.md`.
 - Main address: https://d3j4wkn14b38yy.cloudfront.net (CloudFront), which passes requests to API Gateway.
 - API Gateway address: https://u3hx3p2n05.execute-api.ap-southeast-2.amazonaws.com: API Gateway, then VPC link `pojz94`, then Cloud Map, then the server's private address 172.31.37.199:80. Port 80 is closed to the public. SSH is allowed only from the laptop's IP.
 - The Docker server is deleted (2026-12-21).
@@ -36,6 +36,8 @@ Done 2026-12-22:
 Done 2026-12-23:
 - On the `docker` branch (laptop only): Nginx and healthchecks; committed and pushed there.
 - CloudFront (account now verified): distribution `E1MRI7NYAEAQ4R` in front of API Gateway; address added to the recipe Lambda's CORS. Tested: page, API, add/edit/delete, caching, HTTP redirect. Docs updated, committed and pushed.
+- Database password moved from Parameter Store to Secrets Manager (`inventory-app/db-password`, policy `read-db-secret`); scripts deployed by copying and tested with the old access removed. The old parameter is unused but still there.
+- Server stopped again.
 - Not added: CloudFront access logs, WAF (WAF costs money).
 
 Open questions / next:

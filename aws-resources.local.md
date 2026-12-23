@@ -16,8 +16,8 @@ Every resource has the tag `Project=inventory-app`.
 | nondocker | EC2 server, t3.micro, no Docker | `inventory-app-nondocker` / `i-0cee759a8f1619312` | ap-southeast-2 | $0.0132/h while running | EC2 → Instances | `aws ec2 terminate-instances --instance-ids i-0cee759a8f1619312` |
 | nondocker | Its 8 GB gp3 disk (deleted with the server) | `inventory-app-nondocker-disk` | ap-southeast-2 | $0.77/month | EC2 → Volumes | deleted with the server |
 | nondocker | Public IPv4 (automatic, new on every start). Elastic IP 3.24.112.135 released 2026-12-21 | none | ap-southeast-2 | $0.005/h while running | EC2 → Instances | goes with the server |
-| nondocker | SSM parameter: database password (SecureString) | `/inventory-app/db-password` | ap-southeast-2 | Free | Systems Manager → Parameter Store | `aws ssm delete-parameter --name /inventory-app/db-password` |
-| nondocker | IAM role + instance profile: read that parameter only | `inventory-app-nondocker-ec2` | global (IAM) | Free | IAM → Roles | see aws-resources.md on the nondocker-aws branch |
+| nondocker | Old SSM parameter: database password (no longer used) | `/inventory-app/db-password` | ap-southeast-2 | Free | Systems Manager → Parameter Store | `aws ssm delete-parameter --name /inventory-app/db-password` |
+| nondocker | IAM role + instance profile: read the `inventory-app/db-password` secret | `inventory-app-nondocker-ec2` | global (IAM) | Free | IAM → Roles | see aws-resources.md on the nondocker-aws branch |
 
 Docker server, its disk and Elastic IP 13.237.122.215: deleted 2026-12-21. Rebuild with ./aws/deploy.sh on the docker branch. Items saved in ~/inventory-app-backups/docker-server-2026-12-21.sql
 | nondocker | CloudWatch log group (7 days) | `/inventory-app/app` | ap-southeast-2 | < $0.01/month | CloudWatch → Log groups | `aws logs delete-log-group --log-group-name /inventory-app/app` |
@@ -35,3 +35,4 @@ Docker server, its disk and Elastic IP 13.237.122.215: deleted 2026-12-21. Rebui
 | nondocker | DynamoDB table (on-demand, key dish) | `arn:aws:dynamodb:ap-southeast-2:648617468515:table/inventory-app-recipes` | ap-southeast-2 | Free tier | DynamoDB → Tables | `aws dynamodb delete-table --table-name inventory-app-recipes` |
 | nondocker | Amplify Gen 3 app `inventory-app` (preview: https://preview-g5xf--inventory-app-pm73kd.amplify.app) + roles Amplify-inventory-app-preview-role-b052aeec, Amplify-inventory-app-production-role-a3d0ed89 (PowerUserAccess) | | ap-southeast-2 | Free tier | Amplify Gen 3 → Apps | see aws-resources.md |
 | nondocker | CloudFront distribution, https://d3j4wkn14b38yy.cloudfront.net | `E1MRI7NYAEAQ4R` | global | Free tier | CloudFront → Distributions | see aws-resources.md |
+| nondocker | Secrets Manager secret: database password | `inventory-app/db-password` | ap-southeast-2 | $0.40/month | Secrets Manager → Secrets | see aws-resources.md |

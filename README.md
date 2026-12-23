@@ -74,12 +74,12 @@ In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-reso
 - **AWS CLI** (`aws login`): signs in to AWS and runs the AWS commands
 - **AWS Budgets** (`inventory-app-monthly`): emails an alert if usage passes $1 a month
 - **EC2** (`inventory-app-nondocker`, t3.micro, Ubuntu 24.04, Sydney): one server with Postgres, Python and Node installed directly, the app on port 80
-- **EC2 user data** (`aws/ec2-user-data.sh`): first-boot script that adds 1 GB swap, clones this branch, runs `install.sh`, builds the page, sets the database password from Parameter Store, installs the service and sets up the idle auto-stop
+- **EC2 user data** (`aws/ec2-user-data.sh`): first-boot script that adds 1 GB swap, clones this branch, runs `install.sh`, builds the page, sets the database password from Secrets Manager, installs the service and sets up the idle auto-stop
 - **systemd system service** (`aws/inventory-app.service`): starts the app at boot after Postgres, restarts it if it crashes, and lets it use port 80 without root
 - **aws/start-api.sh**: run by the service; fetches the database password and starts uvicorn with it
-- **SSM Parameter Store** (`/inventory-app/db-password`, SecureString, encrypted with the `aws/ssm` key): the database password, kept out of every file
-- **IAM role** (`inventory-app-nondocker-ec2`, attached to the server): lets the server read that one parameter and nothing else
-- **AWS CLI on the server** (snap `aws-cli`): used by `start-api.sh` to read the parameter
+- **AWS Secrets Manager** (`inventory-app/db-password`, encrypted with the `aws/secretsmanager` key): the database password, kept out of every file
+- **IAM role** (`inventory-app-nondocker-ec2`, attached to the server): lets the server read that one secret (`read-db-secret`), plus the monitoring permissions below
+- **AWS CLI on the server** (snap `aws-cli`): used by `start-api.sh` to read the secret
 
 ### Monitoring
 - **rsyslog** (`aws/rsyslog-inventory-app.conf`): copies the app's log lines to `/var/log/inventory-app.log` on the server
@@ -181,15 +181,15 @@ sudo tail -f /var/log/cloud-init-output.log       # the first-boot setup's outpu
 # update to the newest code on GitHub (install.sh is not run again: it expects the old default password):
 cd ~/inventory-app && git pull && .venv/bin/pip install -r requirements.txt && (cd frontend && npm ci && npm run build) && sudo systemctl restart inventory-app
 
-# open the database (the password comes from Parameter Store):
-PGPASSWORD=$(aws ssm get-parameter --region ap-southeast-2 --name /inventory-app/db-password --with-decryption --query Parameter.Value --output text) psql -h localhost -U inventory -d inventory
+# open the database (the password comes from Secrets Manager):
+PGPASSWORD=$(aws secretsmanager get-secret-value --region ap-southeast-2 --secret-id inventory-app/db-password --query SecretString --output text) psql -h localhost -U inventory -d inventory
 ```
 
-The database password in Parameter Store (from the laptop):
+The database password in Secrets Manager (from the laptop):
 
 ```bash
-aws ssm describe-parameters --region ap-southeast-2 --parameter-filters Key=Name,Values=/inventory-app/db-password   # details, not the value
-aws ssm get-parameter --region ap-southeast-2 --name /inventory-app/db-password --with-decryption --query Parameter.Value --output text   # show it
+aws secretsmanager describe-secret --region ap-southeast-2 --secret-id inventory-app/db-password   # details, not the value
+aws secretsmanager get-secret-value --region ap-southeast-2 --secret-id inventory-app/db-password --query SecretString --output text   # show it
 ```
 
 CloudWatch (from the laptop):
