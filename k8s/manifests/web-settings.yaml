@@ -1,0 +1,25 @@
+# Nginx's settings for the cluster. The same as nginx/nginx.conf, but simpler: a Service's address doesn't
+# change, so Nginx doesn't have to keep looking it up. A new API path must be added in both files.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-settings
+data:
+  default.conf: |
+    server {
+        listen 80;
+        root /usr/share/nginx/html;
+
+        location ~ ^/(items|barcode|weather|holidays|health|docs|openapi\.json)(/|$) {
+            proxy_pass http://app:8000;          # "app" is the Service in app.yaml
+            proxy_set_header Host $http_host;
+        }
+
+        location / {
+            add_header Cache-Control "no-cache";
+        }
+
+        location /assets/ {
+            add_header Cache-Control "public, max-age=31536000, immutable";
+        }
+    }

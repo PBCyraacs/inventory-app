@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Starts Jenkins: http://localhost:8090  (the cluster must exist first: k8s/up.sh)
+# Starts Jenkins: http://localhost:8090  (the cluster must exist first: see k8s/LEARN.md)
 # Stop it with:  docker compose -f jenkins/compose.yml stop
 set -euo pipefail
 cd "$(dirname "$0")"
 
-docker network inspect kind >/dev/null 2>&1 || { echo "Run k8s/up.sh first: Jenkins deploys to that cluster."; exit 1; }
+docker network inspect kind >/dev/null 2>&1 || { echo "Create the cluster first (k8s/LEARN.md): Jenkins deploys to it."; exit 1; }
 if [ ! -f .env ]; then
   umask 077                              # only you can read the file. It is not in Git.
   cat > .env <<ENV

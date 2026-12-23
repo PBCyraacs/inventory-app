@@ -62,12 +62,12 @@ _Last updated: 2026-12-23_
 - **Nginx** (`nginx/nginx.conf`): serves the built page and passes API requests to `app` (reverse proxy)
 - **Healthchecks**: `db` (`pg_isready`), `app` (`/health`) and `web` (the page); with `depends_on`, the containers start in the order `db`, `app`, `web`
 - **Docker Hub**: hosted the old all-in-one image, `pbcyraacs/inventory-app`; no longer updated
-- **Kubernetes** (`k8s/`, exercises in `k8s/LEARN.md`): a second way to run the app, on a practice cluster on the laptop: `db` (StatefulSet), `app` (2 copies) and `web` (Deployments), each with a Service
+- **Kubernetes** (`k8s/`, set up by hand with `k8s/LEARN.md`): a second way to run the app, on a practice cluster on the laptop: `db` (StatefulSet), `app` (2 copies) and `web` (Deployments), each with a Service
 - **kind** and **kubectl** (in `~/.local/bin`): create the cluster inside Docker, and control it
 - **Nightly backup** (Kubernetes CronJob, `k8s/manifests/backup.yaml`): saves the cluster's items to `~/inventory-app-backups/kubernetes`, keeps 7
 - **Jenkins** (`Jenkinsfile`, `jenkins/`, exercises in `jenkins/LEARN.md`): runs the checks on each new commit on `main`, then deploys it to the cluster; its settings are in `jenkins/jenkins.yaml` (Configuration as Code)
 - **install.sh**: one-step setup on Ubuntu
-- **ShellCheck**: checks the shell scripts (`install.sh`, `autostart.sh`, and those in `tests/`, `k8s/` and `jenkins/`)
+- **ShellCheck**: checks the shell scripts (`install.sh`, `autostart.sh`, and those in `tests/` and `jenkins/`)
 - **.env** / **.env.example**: database logins (`DATABASE_URL` for this laptop, `POSTGRES_*` for the Compose database); in Git, for laptop use only
 - **systemd** (`systemd/*.service`, `autostart.sh`): starts one copy of the API and page when the first Ubuntu terminal opens, and stops them about 10 seconds after the last one closes; this laptop only, not in the Docker image
 
@@ -122,9 +122,10 @@ Checks, Kubernetes and Jenkins:
 ```bash
 tests/run.sh                        # all checks (or one: lint, rules, database, practice)
 
-k8s/up.sh                           # create the cluster and put the app on it: http://localhost:8081
-k8s/deploy.sh                       # update it to the code as it is now
-kubectl --context kind-inventory --namespace inventory get pods   # what is running?
+# Kubernetes: follow k8s/LEARN.md to put the app on a cluster by hand (http://localhost:8081)
+kind create cluster --config k8s/cluster.yaml         # create the cluster
+kubectl apply -f k8s/manifests/     # create or update everything in the files
+kubectl get pods                    # what is running?
 docker stop inventory-control-plane     # switch the cluster off (docker start: on again)
 kind delete cluster --name inventory    # remove it and its database; the backups stay
 

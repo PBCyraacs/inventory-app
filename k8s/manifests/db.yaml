@@ -20,7 +20,7 @@ spec:
             - {name: POSTGRES_DB, value: inventory}
             - name: POSTGRES_PASSWORD
               valueFrom:
-                secretKeyRef: {name: db-login, key: password}      # made by deploy.sh
+                secretKeyRef: {name: db-login, key: password}      # made by hand: see LEARN.md
             - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
           ports:
             - containerPort: 5432

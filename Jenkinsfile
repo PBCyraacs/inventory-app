@@ -21,7 +21,17 @@ pipeline {
         sh '''
           mkdir -p "$WORKSPACE_TMP"
           kind get kubeconfig --name inventory --internal > "$KUBECONFIG"
-          k8s/deploy.sh "$(git rev-parse --short HEAD)-$BUILD_NUMBER"
+          tag="$(git rev-parse --short HEAD)-$BUILD_NUMBER"
+
+          # The same steps as by hand (k8s/LEARN.md): build, load, change the version in the files, apply.
+          docker build -q --target app -t "inventory-app:$tag" .
+          docker build -q --target web -t "inventory-web:$tag" .
+          kind load docker-image --name inventory "inventory-app:$tag" "inventory-web:$tag"
+          docker rmi "inventory-app:$tag" "inventory-web:$tag"
+          sed -i -E "s/(image: inventory-(app|web)):[^ ]+/\\1:$tag/" k8s/manifests/*.yaml
+          kubectl -n inventory apply -f k8s/manifests/
+          kubectl -n inventory rollout status deployment/app --timeout=180s
+          kubectl -n inventory rollout status deployment/web --timeout=120s
         '''
       }
     }

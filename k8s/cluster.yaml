@@ -1,5 +1,5 @@
 # The practice cluster: one "node" (a pretend server), which is itself a Docker container.
-# up.sh creates it, and fills in BACKUP_DIR.
+# Create it from the project folder:  kind create cluster --config k8s/cluster.yaml
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 name: inventory
@@ -10,5 +10,5 @@ nodes:
         hostPort: 8081                # http://localhost:8081
         listenAddress: 127.0.0.1      # this computer only
     extraMounts:
-      - hostPath: BACKUP_DIR          # a normal folder on the laptop, so backups outlive the cluster
+      - hostPath: ../inventory-app-backups/kubernetes     # a folder on the laptop, so backups outlive the cluster
         containerPath: /backups

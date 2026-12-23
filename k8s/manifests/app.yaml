@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: inventory-app:IMAGE_TAG           # deploy.sh fills in IMAGE_TAG
+          image: inventory-app:v1                  # change v1 here to run another version
           env:
             - name: DB_PASSWORD
               valueFrom:

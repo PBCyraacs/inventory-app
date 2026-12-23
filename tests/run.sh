@@ -13,7 +13,7 @@ docker build -q -f tests/Dockerfile -t inventory-tests . >/dev/null
 
 lint() {
   docker run --rm inventory-tests sh -c \
-    'ruff check . && shellcheck *.sh tests/*.sh k8s/*.sh jenkins/*.sh && sqlfluff lint'
+    'ruff check . && shellcheck *.sh tests/*.sh jenkins/*.sh && sqlfluff lint'
 }
 
 rules() { docker run --rm inventory-tests pytest -v --disable-warnings tests/test_checkpoint1_rules.py; }
