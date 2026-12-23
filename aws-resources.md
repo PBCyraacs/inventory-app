@@ -45,5 +45,5 @@ This branch (`nondocker-aws`):
 
 The alarms watch one server by its instance ID, and Cloud Map points at its private address: if the server is rebuilt, run the `put-metric-alarm` commands again with the new ID, and register the new server in Cloud Map (`aws servicediscovery register-instance --service-id srv-mkq55kd3mjpeggd3 --instance-id NEW_ID --attributes AWS_INSTANCE_IPV4=NEW_PRIVATE_IP,AWS_INSTANCE_PORT=80`) after deregistering the old one.
 
-The `docker` branch's server, Elastic IP, ECR repository and IAM role are listed in that branch's `aws-resources.md`.
+Left over from the old Docker version (its branch was removed 2026-12-23): the ECR repository `inventory-app` (one image, under $0.01/month) and the IAM role `inventory-app-ec2`. Both are unused; how to delete them is in `aws-resources.local.md`.
 All commands need `--region ap-southeast-2` unless your AWS CLI defaults to it.

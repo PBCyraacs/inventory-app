@@ -39,6 +39,7 @@ Done 2026-12-23:
 - Database password moved from Parameter Store to Secrets Manager (`inventory-app/db-password`, policy `read-db-secret`); scripts deployed by copying and tested with the old access removed. The old parameter is deleted.
 - Server stopped again.
 - Made the GitHub repo public, at the user's choice, knowing it shows aws-resources.local.md (account number, home IP) and commit emails. History scanned first: no keys or AWS password.
+- Removed the `docker` branch; saved as the tag `docker-aws-old`. Its ECR repository and IAM role `inventory-app-ec2` are still in AWS, unused.
 - Not added: CloudFront access logs, WAF (WAF costs money).
 
 Open questions / next:

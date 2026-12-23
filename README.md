@@ -69,7 +69,7 @@ _Last updated: 2026-12-23_
 - **systemd** (`systemd/*.service`, `autostart.sh`): starts one copy of the API and page when the first Ubuntu terminal opens, and stops them about 10 seconds after the last one closes; this laptop only, not in the Docker image
 
 ### AWS (no Docker)
-This `nondocker-aws` branch runs the app on EC2 the same way as on the laptop, with no Docker. `main` is the laptop version; `docker` runs it on EC2 with Docker Compose and ECR.
+This `nondocker-aws` branch runs the app on EC2 the same way as on the laptop, with no Docker. `main` is the laptop version. The old Docker Compose and ECR version for EC2 is saved as the Git tag `docker-aws-old`.
 In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-resources.local.md` has the real values.
 - **AWS CLI** (`aws login`): signs in to AWS and runs the AWS commands
 - **AWS Budgets** (`inventory-app-monthly`): emails an alert if usage passes $1 a month
