@@ -63,7 +63,7 @@ _Last updated: 2026-12-23_
 - **Docker Hub**: hosted the old all-in-one image, `pbcyraacs/inventory-app`; no longer updated
 - **install.sh**: one-step setup on Ubuntu
 - **ShellCheck**: checks the shell scripts (`install.sh`, `autostart.sh`)
-- **.env** / **.env.example**: database logins (`DATABASE_URL` for this laptop, `POSTGRES_*` for the Compose database), kept out of Git
+- **.env** / **.env.example**: database logins (`DATABASE_URL` for this laptop, `POSTGRES_*` for the Compose database); in Git, for laptop use only
 - **systemd** (`systemd/*.service`, `autostart.sh`): starts one copy of the API and page when the first Ubuntu terminal opens, and stops them about 10 seconds after the last one closes; this laptop only, not in the Docker image
 
 ### Tools
@@ -100,7 +100,7 @@ journalctl --user -u inventory-api -f                     # watch its logs
 systemctl --user disable --now inventory-api inventory-web  # stop, and stop starting by itself
 ```
 
-Docker (first time: `sudo apt-get install -y docker-compose-v2`, and add the `POSTGRES_*` lines from `.env.example` to `.env`):
+Docker (first time: `sudo apt-get install -y docker-compose-v2`):
 
 ```bash
 docker compose up -d --build        # build the images and start the three containers: http://localhost:8080
@@ -112,6 +112,6 @@ docker compose exec db psql -U inventory -d inventory     # open the database
 curl localhost:8080/health          # can the API reach the database?
 ```
 
-Run on another computer: copy the project folder, copy `.env.example` to `.env` and set `POSTGRES_PASSWORD`, then run `docker compose up -d --build`.
+Run on another computer: clone the repo, then run `docker compose up -d --build`.
 
 The `db-data` volume keeps its items and table. `schema.sql` and `seed.sql` only run on a new, empty volume.

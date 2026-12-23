@@ -1,6 +1,6 @@
 # Runs the app as three containers: "web" (Nginx and the page), "app" (the API) and "db" (Postgres).
 # They start in the order db, app, web: each waits until the one before it is healthy.
-# The database login comes from .env, which is never uploaded to GitHub.
+# The database login comes from .env.
 # Start:  docker compose up -d --build     Stop:  docker compose down
 
 services:
