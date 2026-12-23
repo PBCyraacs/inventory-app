@@ -24,6 +24,7 @@ jobs:
             triggers { pollSCM { scmpoll_spec('H/3 * * * *') } }    // look for new commits every 3 minutes
           }
         }
+        parameters { booleanParam('BREAK_ME', false, 'Practice: make checkpoint 3 fail on purpose') }    // also in the Jenkinsfile
         logRotator { numToKeep(20) }
         definition {
           cpsScm {
