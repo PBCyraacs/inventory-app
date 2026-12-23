@@ -2,7 +2,7 @@
 
 A web app for tracking supermarket stock: a React page, a FastAPI backend and a PostgreSQL database.
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-23_
 
 ## Technical components
 
@@ -27,6 +27,7 @@ _Last updated: 2026-12-21_
 ### API endpoints
 | Endpoint | Does |
 |---|---|
+| `GET /health` | Is the API up, and can it reach the database? (200 or 503) |
 | `GET /items` | List all items |
 | `GET /items?barcode=…` | Find an item by its barcode |
 | `GET /items/{id}` | Get one item |
@@ -55,8 +56,10 @@ _Last updated: 2026-12-21_
 - **Barcode scanner**: works as a keyboard, typing the number and pressing Enter
 
 ### Packaging and setup
-- **Docker**: packages the API and built page into one image (`Dockerfile`, `.dockerignore`), with no database or passwords inside
-- **Docker Compose** (`docker-compose.yml`): runs two containers, `app` and `db` (the official `postgres:16` image), with a `db-data` volume for the items
+- **Docker**: builds two images from one `Dockerfile` (with `.dockerignore`): `web` (Nginx and the built page) and `app` (the API), with no database or passwords inside
+- **Docker Compose** (`docker-compose.yml`): runs three containers, `web`, `app` and `db` (the official `postgres:16` image), with a `db-data` volume for the items; only `web` has an open port
+- **Nginx** (`nginx/nginx.conf`): serves the built page and passes API requests to `app` (reverse proxy)
+- **Healthchecks**: `db` (`pg_isready`), `app` (`/health`) and `web` (the page); with `depends_on`, the containers start in the order `db`, `app`, `web`
 - **Docker Hub**: hosted the image, `pbcyraacs/inventory-app`, before ECR; no longer updated
 - **install.sh**: one-step setup on Ubuntu
 - **ShellCheck**: checks the shell scripts (`install.sh`, `autostart.sh`, `aws/ec2-user-data.sh`)
@@ -64,7 +67,9 @@ _Last updated: 2026-12-21_
 - **systemd** (`systemd/*.service`, `autostart.sh`): starts one copy of the API and page when the first Ubuntu terminal opens, and stops them about 10 seconds after the last one closes; this laptop only, not in the Docker image
 
 ### AWS
-This `docker` branch runs the app on EC2 with Docker Compose and ECR. The `nondocker-aws` branch runs it on EC2 without Docker, with systemd service files; `main` is the laptop version.
+Not in use since 2026-12-23: this branch now runs on the laptop only. `aws/deploy.sh` and the ECR steps are from before the `web` (Nginx) container and do not include it.
+
+This `docker` branch ran the app on EC2 with Docker Compose and ECR. The `nondocker-aws` branch runs it on EC2 without Docker, with systemd service files; `main` is the laptop version.
 In the commands below, replace `ACCOUNT_ID` with your AWS account number (`aws sts get-caller-identity`) and `YOUR_IP` with your laptop's public IP. `aws-resources.local.md` (not in Git) has the real values.
 
 - **AWS CLI** (`aws login`): signs in to AWS and runs the AWS commands
@@ -119,13 +124,13 @@ systemctl --user disable --now inventory-api inventory-web  # stop, and stop sta
 Docker (first time: `sudo apt-get install -y docker-compose-v2`, and add the `POSTGRES_*` lines from `.env.example` to `.env`):
 
 ```bash
-docker compose up -d --build        # build the app image and start both containers: http://localhost:8080
+docker compose up -d --build        # build the images and start the three containers: http://localhost:8080
 docker compose ps                   # are they running and healthy?
-docker compose logs -f app          # watch the API's logs (or: db)
+docker compose logs -f app          # watch the API's logs (or: web, db)
 docker compose down                 # stop and remove the containers; the items stay in the volume
 docker compose down -v              # also delete the volume: the next start makes a fresh database from schema.sql and seed.sql
 docker compose exec db psql -U inventory -d inventory     # open the database
-docker compose push app             # upload the app image to ECR (log in first: see below)
+curl localhost:8080/health          # can the API reach the database?
 ```
 
 AWS:
@@ -173,11 +178,6 @@ aws ec2 revoke-security-group-ingress --group-id sg-003a6b9a32325b370 --protocol
 aws ec2 authorize-security-group-ingress --group-id sg-003a6b9a32325b370 --protocol tcp --port 22 --cidr "$(curl -s https://checkip.amazonaws.com)/32"
 ```
 
-Run on another computer: copy `docker-compose.yml`, `schema.sql`, `seed.sql` and a `.env` with the `POSTGRES_*` lines into one folder, log Docker in to ECR (the `aws ecr get-login-password` line above), then:
-
-```bash
-docker compose pull                 # get the latest app image from ECR
-docker compose up -d --no-build     # start, or restart with the new image; the items are kept
-```
+Run on another computer: copy the project folder, copy `.env.example` to `.env` and set `POSTGRES_PASSWORD`, then run `docker compose up -d --build`.
 
 The `db-data` volume keeps its items and table. `schema.sql` and `seed.sql` only run on a new, empty volume.
