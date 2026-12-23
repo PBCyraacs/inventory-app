@@ -1,0 +1,29 @@
+# Jenkins in a container. Start it with jenkins/up.sh, which makes the .env file this needs.
+name: inventory-jenkins
+
+services:
+  jenkins:
+    build: .
+    image: inventory-jenkins
+    environment:
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?run jenkins/up.sh}
+      REPO_URL: ${REPO_URL:-https://github.com/PBCyraacs/inventory-app.git}
+      CASC_JENKINS_CONFIG: /usr/share/jenkins/jenkins.yaml
+      JAVA_OPTS: -Xmx768m -Djenkins.install.runSetupWizard=false
+    ports:
+      - "127.0.0.1:8090:8080"             # this computer only. Never open this up: see the next lines.
+    volumes:
+      - jenkins-home:/var/jenkins_home    # builds and history
+      # Lets Jenkins use the laptop's Docker, to build images. That is close to full control of the laptop.
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - ${DOCKER_GID:?run jenkins/up.sh}  # the group that may use Docker
+    networks:
+      - kind                              # the Kubernetes cluster's network, to deploy to it
+
+volumes:
+  jenkins-home:
+
+networks:
+  kind:
+    external: true

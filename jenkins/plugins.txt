@@ -1,0 +1,5 @@
+workflow-aggregator
+git
+pipeline-graph-view
+configuration-as-code
+job-dsl

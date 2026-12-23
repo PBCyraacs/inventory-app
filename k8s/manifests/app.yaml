@@ -1,0 +1,49 @@
+# The Python API. A Deployment keeps the number of copies you ask for running, and replaces them on an update.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5                # how many old versions "rollout undo" can go back to
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}      # start a new copy before stopping an old one
+  selector:
+    matchLabels: {app: app}
+  template:
+    metadata:
+      labels: {app: app}
+    spec:
+      containers:
+        - name: api
+          image: inventory-app:IMAGE_TAG           # deploy.sh fills in IMAGE_TAG
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: db-login, key: password}
+            - name: DATABASE_URL
+              value: host=db dbname=inventory user=inventory password=$(DB_PASSWORD)
+          ports:
+            - containerPort: 8000
+          readinessProbe:                # can it work? If not, it gets no requests until it can.
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 3
+            timeoutSeconds: 4
+          livenessProbe:                 # is it alive? If not, it is restarted. Doesn't ask the database:
+            tcpSocket: {port: 8000}      # restarting the API would not fix a broken database.
+            periodSeconds: 10
+          lifecycle:
+            preStop:                     # finish off requests already on their way before stopping
+              sleep: {seconds: 5}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+spec:
+  selector: {app: app}                   # shares requests between all ready pods with this label
+  ports:
+    - port: 8000

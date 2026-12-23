@@ -1,0 +1,14 @@
+# The practice cluster: one "node" (a pretend server), which is itself a Docker container.
+# up.sh creates it, and fills in BACKUP_DIR.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: inventory
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080          # the web Service's nodePort (manifests/web.yaml)
+        hostPort: 8081                # http://localhost:8081
+        listenAddress: 127.0.0.1      # this computer only
+    extraMounts:
+      - hostPath: BACKUP_DIR          # a normal folder on the laptop, so backups outlive the cluster
+        containerPath: /backups

@@ -1,0 +1,49 @@
+# Nginx: gives out the page and passes API requests to the "app" Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: nginx
+          image: inventory-web:IMAGE_TAG
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet: {path: /, port: 80}
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: {path: /, port: 80}
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              sleep: {seconds: 5}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: settings, mountPath: /etc/nginx/conf.d}
+      volumes:
+        - name: settings                 # nginx/nginx.conf, adjusted for Kubernetes by deploy.sh
+          configMap: {name: web-settings}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  type: NodePort                         # also opens a port on the node, so it can be reached from outside
+  selector: {app: web}
+  ports:
+    - port: 80
+      nodePort: 30080                    # cluster.yaml connects this to http://localhost:8081

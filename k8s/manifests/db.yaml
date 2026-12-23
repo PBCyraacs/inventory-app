@@ -1,0 +1,57 @@
+# Postgres. A StatefulSet is for things that keep data: its pod always gets the same name (db-0) and disk.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  replicas: 1
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          env:
+            - {name: POSTGRES_USER, value: inventory}
+            - {name: POSTGRES_DB, value: inventory}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: db-login, key: password}      # made by deploy.sh
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          ports:
+            - containerPort: 5432
+          readinessProbe:                # not ready = the Service sends it nothing
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, inventory]
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: first-start, mountPath: /docker-entrypoint-initdb.d}
+      volumes:
+        - name: first-start              # schema.sql and seed.sql: run only when the disk is brand new
+          configMap: {name: db-first-start}
+  volumeClaimTemplates:                  # "please give me a 1 GB disk"
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: {storage: 1Gi}
+---
+# A Service is a fixed name and address for pods that come and go. Others reach Postgres as "db".
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  clusterIP: None                        # no shared address needed: there is only one db pod
+  selector: {app: db}
+  ports:
+    - port: 5432
