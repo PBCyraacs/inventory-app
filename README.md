@@ -17,6 +17,7 @@ _Last updated: 2026-12-23_
 - **venv** (`.venv`) and **requirements.txt**: the project's own Python packages, with fixed versions
 - **requirements-dev.txt**: the packages above, plus the tools used only while developing
 - **Ruff**: checks the Python code
+- **pytest** (`tests/`): three checkpoints: input rules, the API with a temporary database, and a practice test to break on purpose; `tests/run.sh` runs them in Docker
 
 ### Database
 - **PostgreSQL**: stores the items
@@ -61,8 +62,12 @@ _Last updated: 2026-12-23_
 - **Nginx** (`nginx/nginx.conf`): serves the built page and passes API requests to `app` (reverse proxy)
 - **Healthchecks**: `db` (`pg_isready`), `app` (`/health`) and `web` (the page); with `depends_on`, the containers start in the order `db`, `app`, `web`
 - **Docker Hub**: hosted the old all-in-one image, `pbcyraacs/inventory-app`; no longer updated
+- **Kubernetes** (`k8s/`, exercises in `k8s/LEARN.md`): a second way to run the app, on a practice cluster on the laptop: `db` (StatefulSet), `app` (2 copies) and `web` (Deployments), each with a Service
+- **kind** and **kubectl** (in `~/.local/bin`): create the cluster inside Docker, and control it
+- **Nightly backup** (Kubernetes CronJob, `k8s/manifests/backup.yaml`): saves the cluster's items to `~/inventory-app-backups/kubernetes`, keeps 7
+- **Jenkins** (`Jenkinsfile`, `jenkins/`, exercises in `jenkins/LEARN.md`): runs the checks on each new commit on `main`, then deploys it to the cluster; its settings are in `jenkins/jenkins.yaml` (Configuration as Code)
 - **install.sh**: one-step setup on Ubuntu
-- **ShellCheck**: checks the shell scripts (`install.sh`, `autostart.sh`)
+- **ShellCheck**: checks the shell scripts (`install.sh`, `autostart.sh`, and those in `tests/`, `k8s/` and `jenkins/`)
 - **.env** / **.env.example**: database logins (`DATABASE_URL` for this laptop, `POSTGRES_*` for the Compose database); in Git, for laptop use only
 - **systemd** (`systemd/*.service`, `autostart.sh`): starts one copy of the API and page when the first Ubuntu terminal opens, and stops them about 10 seconds after the last one closes; this laptop only, not in the Docker image
 
@@ -110,6 +115,21 @@ docker compose down                 # stop and remove the containers; the items 
 docker compose down -v              # also delete the volume: the next start makes a fresh database from schema.sql and seed.sql
 docker compose exec db psql -U inventory -d inventory     # open the database
 curl localhost:8080/health          # can the API reach the database?
+```
+
+Checks, Kubernetes and Jenkins:
+
+```bash
+tests/run.sh                        # all checks (or one: lint, rules, database, practice)
+
+k8s/up.sh                           # create the cluster and put the app on it: http://localhost:8081
+k8s/deploy.sh                       # update it to the code as it is now
+kubectl --context kind-inventory --namespace inventory get pods   # what is running?
+docker stop inventory-control-plane     # switch the cluster off (docker start: on again)
+kind delete cluster --name inventory    # remove it and its database; the backups stay
+
+jenkins/up.sh                       # start Jenkins: http://localhost:8090 (user admin, password in jenkins/.env)
+docker compose -f jenkins/compose.yml stop    # switch it off
 ```
 
 Run on another computer: clone the repo, then run `docker compose up -d --build`.

@@ -9,5 +9,6 @@ Done 2026-12-23:
 - Debugging exercise done: wrong password, found in the `db` logs.
 - `.env` (laptop passwords only) is now in Git, and the GitHub repo is public, both at the user's choice.
 - Containers and development services are stopped, autostart is off.
+- Added checkpoint tests (`tests/`), Kubernetes on the laptop (`k8s/`, port 8081) and Jenkins (`jenkins/`, `Jenkinsfile`, port 8090). Tested: green and red builds, a build started by a new commit, no-downtime update, rollback, backup and restore, cluster off and on.
 
 Next: the user picks the next step.
