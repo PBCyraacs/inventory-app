@@ -16,7 +16,6 @@ Every resource has the tag `Project=inventory-app`.
 | nondocker | EC2 server, t3.micro, no Docker | `inventory-app-nondocker` / `i-0cee759a8f1619312` | ap-southeast-2 | $0.0132/h while running | EC2 → Instances | `aws ec2 terminate-instances --instance-ids i-0cee759a8f1619312` |
 | nondocker | Its 8 GB gp3 disk (deleted with the server) | `inventory-app-nondocker-disk` | ap-southeast-2 | $0.77/month | EC2 → Volumes | deleted with the server |
 | nondocker | Public IPv4 (automatic, new on every start). Elastic IP 3.24.112.135 released 2026-12-21 | none | ap-southeast-2 | $0.005/h while running | EC2 → Instances | goes with the server |
-| nondocker | Old SSM parameter: database password (no longer used) | `/inventory-app/db-password` | ap-southeast-2 | Free | Systems Manager → Parameter Store | `aws ssm delete-parameter --name /inventory-app/db-password` |
 | nondocker | IAM role + instance profile: read the `inventory-app/db-password` secret | `inventory-app-nondocker-ec2` | global (IAM) | Free | IAM → Roles | see aws-resources.md on the nondocker-aws branch |
 
 Docker server, its disk and Elastic IP 13.237.122.215: deleted 2026-12-21. Rebuild with ./aws/deploy.sh on the docker branch. Items saved in ~/inventory-app-backups/docker-server-2026-12-21.sql

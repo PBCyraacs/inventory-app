@@ -36,7 +36,7 @@ Done 2026-12-22:
 Done 2026-12-23:
 - On the `docker` branch (laptop only): Nginx and healthchecks; committed and pushed there.
 - CloudFront (account now verified): distribution `E1MRI7NYAEAQ4R` in front of API Gateway; address added to the recipe Lambda's CORS. Tested: page, API, add/edit/delete, caching, HTTP redirect. Docs updated, committed and pushed.
-- Database password moved from Parameter Store to Secrets Manager (`inventory-app/db-password`, policy `read-db-secret`); scripts deployed by copying and tested with the old access removed. The old parameter is unused but still there.
+- Database password moved from Parameter Store to Secrets Manager (`inventory-app/db-password`, policy `read-db-secret`); scripts deployed by copying and tested with the old access removed. The old parameter is deleted.
 - Server stopped again.
 - Made the GitHub repo public, at the user's choice, knowing it shows aws-resources.local.md (account number, home IP) and commit emails. History scanned first: no keys or AWS password.
 - Not added: CloudFront access logs, WAF (WAF costs money).
