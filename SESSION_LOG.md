@@ -38,10 +38,11 @@ Done 2026-12-23:
 - CloudFront (account now verified): distribution `E1MRI7NYAEAQ4R` in front of API Gateway; address added to the recipe Lambda's CORS. Tested: page, API, add/edit/delete, caching, HTTP redirect. Docs updated, committed and pushed.
 - Database password moved from Parameter Store to Secrets Manager (`inventory-app/db-password`, policy `read-db-secret`); scripts deployed by copying and tested with the old access removed. The old parameter is unused but still there.
 - Server stopped again.
+- Made the GitHub repo public, at the user's choice, knowing it shows aws-resources.local.md (account number, home IP) and commit emails. History scanned first: no keys or AWS password.
 - Not added: CloudFront access logs, WAF (WAF costs money).
 
 Open questions / next:
 - Amplify made two roles with PowerUserAccess; a static prebuilt page doesn't use them. Could narrow them with `aws amplifygen3 env edit --role-arn`.
 - Bedrock playground activity: COMPLETED despite the ThrottlingException; credits now $199.53. Activities left: Amplify and DynamoDB ($20 each).
 - Created DynamoDB table `inventory-app-recipes` (key `dish`, on-demand) with one test item; DynamoDB activity COMPLETED (credit expected: $219.53). Not used by code yet; could become the Lambda's recipe cache. Only the Amplify activity is left.
-- The GitHub repo is private, so `git pull` on the server (and the `git clone` in `aws/ec2-user-data.sh`) no longer works. Adding a read-only deploy key was blocked; the user has to allow it or pick another way. Until then, deploy by copying files over SSH; the server's Git checkout has these changes as uncommitted edits.
+- The server's Git checkout has uncommitted edits, because changes were deployed by copying files. The repo is public again, so `git pull` can work there once those edits are discarded.

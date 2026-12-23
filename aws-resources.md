@@ -2,7 +2,7 @@
 
 Everything created in AWS for this project, so it can all be torn down later.
 Every resource has the tag `Project=inventory-app`. Region: ap-southeast-2 (Sydney); Budgets live in us-east-1.
-`ACCOUNT_ID` and `YOUR_IP` are placeholders; `aws-resources.local.md` has the real values (the GitHub repo is private).
+`ACCOUNT_ID` and `YOUR_IP` are placeholders; `aws-resources.local.md` has the real values.
 
 Shared by both AWS branches:
 

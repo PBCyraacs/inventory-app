@@ -70,7 +70,7 @@ _Last updated: 2026-12-23_
 
 ### AWS (no Docker)
 This `nondocker-aws` branch runs the app on EC2 the same way as on the laptop, with no Docker. `main` is the laptop version; `docker` runs it on EC2 with Docker Compose and ECR.
-In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-resources.local.md` has the real values (the GitHub repo is private).
+In the commands below, replace `YOUR_IP` with your laptop's public IP. `aws-resources.local.md` has the real values.
 - **AWS CLI** (`aws login`): signs in to AWS and runs the AWS commands
 - **AWS Budgets** (`inventory-app-monthly`): emails an alert if usage passes $1 a month
 - **EC2** (`inventory-app-nondocker`, t3.micro, Ubuntu 24.04, Sydney): one server with Postgres, Python and Node installed directly, the app on port 80
