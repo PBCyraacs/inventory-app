@@ -131,7 +131,7 @@ function App() {
     <div className="container">
       <header>
         <div>
-          <h1>Supermarket Inventory</h1>
+          <h1>Supermarket Inventoy</h1>
           {items && (
             <p className="subtitle">
               {needRestock === 0 ? 'Everything is well stocked'
